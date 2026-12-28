@@ -146,7 +146,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
    Column(Modifier.width(62.dp).fillMaxHeight().background(paper,RoundedCornerShape(6.dp)),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
     Text("第${s.number}試合",color=black,fontSize=13.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.Center)
     HorizontalDivider(Modifier.padding(vertical=8.dp),color=black,thickness=2.dp)
-    Text("第${m.sets.size+1}\\nセット",color=black,fontSize=14.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.Center,lineHeight=17.sp)
+    Text("第${m.sets.size+1}\nセット",color=black,fontSize=14.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.Center,lineHeight=17.sp)
    }
    Score(m.b,Modifier.weight(1f))
   }

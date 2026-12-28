@@ -60,7 +60,7 @@ private fun writeStore(c:Context,s:Store){
   val ss=JSONArray();g.sets.forEach{ss.put(JSONArray(listOf(it.first,it.second)))};x.put("sets",ss);gs.put(x)}
  j.put("games",gs);c.getSharedPreferences("tokuten",0).edit().putString("store",j.toString()).apply()
 }
-private fun target(rule:String,n:Int)=when(rule){"小学生3セット"->if(n==3)15 else 21;"一般5セット"->if(n==5)15 else 25;"カスタム15点"->15;else->25}
+private fun target(rule:String,n:Int)=when(rule){"小学生3セット"->if(n==3)15 else 21;"一般3セット"->if(n==3)15 else 25;"一般5セット"->if(n==5)15 else 25;"カスタム15点"->15;else->25}
 private fun dateNow()=SimpleDateFormat("yyyy/MM/dd",Locale.JAPAN).format(Date())
 
 class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);setContent{App(this)}}}
@@ -74,7 +74,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
  var picker by remember{mutableStateOf<String?>(null)}
  var custom by remember{mutableStateOf("")};var keep by remember{mutableStateOf(true)}
  fun save(s:Store){store=s;writeStore(ctx,s)}
- fun point(side:Int,delta:Int){undo.add(match);match=if(side==0)match.copy(a=(match.a+delta).coerceAtLeast(0)) else match.copy(b=(match.b+delta).coerceAtLeast(0))}
+
  fun finishGame(){
   val n=match.sets.size+1;val t=target(store.rule,n)
   val win=if(store.deuce){when{match.a>=t&&match.a-match.b>=2->0;match.b>=t&&match.b-match.a>=2->1;else->-1}}else{when{match.a>=t->0;match.b>=t->1;else->-1}}
@@ -88,6 +88,11 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
    save(store.copy(games=listOf(g)+store.games,number=store.number+1));match=Match();undo.clear()
   }
  }
+ fun point(side:Int,delta:Int){
+  undo.add(match)
+  match=if(side==0)match.copy(a=(match.a+delta).coerceAtLeast(0)) else match.copy(b=(match.b+delta).coerceAtLeast(0))
+  if(delta>0)finishGame()
+ }
  fun endMatch(){
   val ss=if(match.a+match.b>0)match.sets+(match.a to match.b) else match.sets
   if(ss.isNotEmpty()){val w=when{match.wa>match.wb->aName;match.wb>match.wa->bName;match.a>match.b->aName;match.b>match.a->bName;else->"引き分け"}
@@ -95,7 +100,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
   match=Match();undo.clear()
  }
  MaterialTheme(colorScheme=darkColorScheme(primary=orange,background=black,surface=dark)){
-  Column(Modifier.fillMaxSize().background(black)){
+  Column(Modifier.fillMaxSize().background(black).statusBarsPadding()){
    Row(Modifier.fillMaxWidth().background(dark).padding(12.dp),verticalAlignment=Alignment.CenterVertically){
     Text("☰",Modifier.clickable{page=if(page=="得点板")"メニュー" else "得点板"},color=Color.White,fontSize=24.sp)
     Text(page,Modifier.weight(1f).padding(start=16.dp),color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold)
@@ -141,7 +146,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
    Column(Modifier.width(62.dp).fillMaxHeight().background(paper,RoundedCornerShape(6.dp)),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
     Text("第${s.number}試合",color=black,fontSize=13.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.Center)
     HorizontalDivider(Modifier.padding(vertical=8.dp),color=black,thickness=2.dp)
-    Text("第${m.sets.size+1}セット",color=black,fontSize=14.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.Center)
+    Text("第${m.sets.size+1}\\nセット",color=black,fontSize=14.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.Center,lineHeight=17.sp)
    }
    Score(m.b,Modifier.weight(1f))
   }

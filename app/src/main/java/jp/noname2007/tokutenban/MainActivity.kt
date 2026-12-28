@@ -101,13 +101,16 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
  }
  MaterialTheme(colorScheme=darkColorScheme(primary=orange,background=black,surface=dark)){
   Column(Modifier.fillMaxSize().background(black).statusBarsPadding()){
-   Row(Modifier.fillMaxWidth().background(dark).padding(12.dp),verticalAlignment=Alignment.CenterVertically){
-    Text("☰",Modifier.clickable{page=if(page=="得点板")"メニュー" else "得点板"},color=Color.White,fontSize=24.sp)
+   if(page!="得点板") Row(Modifier.fillMaxWidth().background(dark).padding(12.dp),verticalAlignment=Alignment.CenterVertically){
+    Text("☰",Modifier.clickable{page="メニュー"},color=Color.White,fontSize=24.sp)
     Text(page,Modifier.weight(1f).padding(start=16.dp),color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold)
     IconButton(onClick={page="設定"}){Icon(Icons.Default.Settings,null,tint=Color.White)}
    }
    when(page){
-    "得点板"->Board(aName,bName,match,store,{picker=it},{point(it,1)},{point(it,-1)},{if(undo.isNotEmpty())match=undo.removeAt(undo.lastIndex)},{finishGame()},{endMatch()})
+    "得点板"->Box(Modifier.fillMaxSize()){
+     Board(aName,bName,match,store,{picker=it},{point(it,1)},{point(it,-1)},{if(undo.isNotEmpty())match=undo.removeAt(undo.lastIndex)},{finishGame()},{endMatch()})
+     IconButton(onClick={page="設定"},modifier=Modifier.align(Alignment.TopEnd).padding(2.dp)){Icon(Icons.Default.Settings,null,tint=Color(0xFF555555))}
+    }
     "チーム管理"->Teams(store,::save)
     "試合履歴"->History(store.games)
     "成績分析"->Analysis(store)
@@ -130,35 +133,51 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
 
 @Composable fun Board(a:String,b:String,m:Match,s:Store,onTeam:(String)->Unit,plus:(Int)->Unit,minus:(Int)->Unit,undo:()->Unit,endSet:()->Unit,endMatch:()->Unit){
  val last=m.sets.takeLast(2)
- Column(Modifier.fillMaxSize().padding(8.dp),horizontalAlignment=Alignment.CenterHorizontally){
-  Row(Modifier.fillMaxWidth().height(90.dp),horizontalArrangement=Arrangement.spacedBy(5.dp)){
-   TeamPlate(a,Modifier.weight(1f),m.serve==0){onTeam("A")}
-   Column(Modifier.weight(1.05f).fillMaxHeight().background(paper,RoundedCornerShape(8.dp)).padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
-    if(last.isEmpty())Text("セット結果",color=black,fontSize=12.sp)
-    last.forEachIndexed{i,p->Text("第${m.sets.size-last.size+i+1}セット  ${p.first} - ${p.second}",color=black,fontSize=12.sp,fontWeight=FontWeight.Bold)}
-    HorizontalDivider(color=black);Text("${m.wa} - ${m.wb}",color=black,fontSize=22.sp,fontWeight=FontWeight.Black)
+ BoxWithConstraints(Modifier.fillMaxSize().background(black).padding(horizontal=7.dp, vertical=6.dp)){
+  val gap=5.dp
+  Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(gap)){
+   Row(Modifier.fillMaxWidth().weight(0.19f),horizontalArrangement=Arrangement.spacedBy(gap)){
+    TeamPlate(a,Modifier.weight(1f),m.serve==0){onTeam("A")}
+    Column(Modifier.weight(1.22f).fillMaxHeight().background(paper,RoundedCornerShape(8.dp)).border(2.dp,Color(0xFF777777),RoundedCornerShape(8.dp)).padding(horizontal=5.dp, vertical=3.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.SpaceEvenly){
+     if(last.isEmpty())Text("セット結果",color=black,fontSize=12.sp,fontWeight=FontWeight.Bold)
+     last.forEachIndexed{i,p->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
+      Text("第${m.sets.size-last.size+i+1}セット",color=black,fontSize=11.sp,fontWeight=FontWeight.Black)
+      Text("${p.first} - ${p.second}",color=black,fontSize=17.sp,fontWeight=FontWeight.Black)
+     }}
+     HorizontalDivider(color=black,thickness=2.dp)
+     Text("${m.wa} - ${m.wb}",color=black,fontSize=22.sp,fontWeight=FontWeight.Black)
+    }
+    TeamPlate(b,Modifier.weight(1f),m.serve==1){onTeam("B")}
    }
-   TeamPlate(b,Modifier.weight(1f),m.serve==1){onTeam("B")}
-  }
-  Spacer(Modifier.height(7.dp))
-  Row(Modifier.fillMaxWidth().weight(1f).defaultMinSize(minHeight=190.dp),horizontalArrangement=Arrangement.spacedBy(5.dp)){
-   Score(m.a,Modifier.weight(1f))
-   Column(Modifier.width(62.dp).fillMaxHeight().background(paper,RoundedCornerShape(6.dp)),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
-    Text("第${s.number}試合",color=black,fontSize=13.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.Center)
-    HorizontalDivider(Modifier.padding(vertical=8.dp),color=black,thickness=2.dp)
-    Text("第${m.sets.size+1}\nセット",color=black,fontSize=14.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.Center,lineHeight=17.sp)
+   Row(Modifier.fillMaxWidth().weight(0.43f),horizontalArrangement=Arrangement.spacedBy(gap)){
+    ScoreDigits(m.a,Modifier.weight(2f))
+    Column(Modifier.weight(1.12f).fillMaxHeight().background(paper,RoundedCornerShape(8.dp)).border(2.dp,Color(0xFF777777),RoundedCornerShape(8.dp)).padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+     Text("第${s.number}試合",color=black,fontSize=14.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.Center)
+     HorizontalDivider(Modifier.padding(vertical=10.dp),color=black,thickness=3.dp)
+     Text("第${m.sets.size+1}\\nセット",color=black,fontSize=19.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.Center,lineHeight=22.sp)
+    }
+    ScoreDigits(m.b,Modifier.weight(2f))
    }
-   Score(m.b,Modifier.weight(1f))
+   Row(Modifier.fillMaxWidth().weight(0.19f),horizontalArrangement=Arrangement.spacedBy(gap)){
+    ScoreAction("+1",gold,Modifier.weight(1f).fillMaxHeight()){plus(0)}
+    ScoreAction("−1",paper,Modifier.weight(1f).fillMaxHeight()){minus(0)}
+    ScoreAction("+1",gold,Modifier.weight(1f).fillMaxHeight()){plus(1)}
+    ScoreAction("−1",paper,Modifier.weight(1f).fillMaxHeight()){minus(1)}
+   }
+   Row(Modifier.fillMaxWidth().weight(0.16f),horizontalArrangement=Arrangement.spacedBy(gap)){
+    Action("UNDO",Modifier.weight(1f).fillMaxHeight(),undo)
+    Action("セット終了",Modifier.weight(1.2f).fillMaxHeight(),endSet)
+    Action("試合終了",Modifier.weight(1.1f).fillMaxHeight(),endMatch)
+   }
   }
-  Spacer(Modifier.height(7.dp))
-  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)){
-   ScoreAction("+1",gold,Modifier.weight(1f)){plus(0)};ScoreAction("−1",paper,Modifier.weight(1f)){minus(0)}
-   ScoreAction("+1",gold,Modifier.weight(1f)){plus(1)};ScoreAction("−1",paper,Modifier.weight(1f)){minus(1)}
-  }
-  Spacer(Modifier.height(7.dp))
-  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)){
-   Action("UNDO",Modifier.weight(1f),undo);Action("セット終了",Modifier.weight(1.2f),endSet);Action("試合終了",Modifier.weight(1.1f),endMatch)
-  }
+ }
+}
+@Composable fun ScoreDigits(n:Int,mod:Modifier){
+ val digits=n.coerceAtLeast(0).toString().padStart(2,'0').takeLast(2)
+ Row(mod.fillMaxHeight(),horizontalArrangement=Arrangement.spacedBy(3.dp)){
+  digits.forEach{d->Box(Modifier.weight(1f).fillMaxHeight().background(orange,RoundedCornerShape(8.dp)).border(2.dp,Color(0xFFB65C00),RoundedCornerShape(8.dp)),contentAlignment=Alignment.Center){
+   Text(d.toString(),color=black,fontSize=94.sp,fontWeight=FontWeight.Black,maxLines=1)
+  }}
  }
 }
 @Composable fun TeamPlate(name:String,mod:Modifier,serve:Boolean,click:()->Unit){Column(mod.fillMaxHeight().background(paper,RoundedCornerShape(8.dp)).border(2.dp,Color.Gray,RoundedCornerShape(8.dp)).clickable{click()}.padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){Text(name,color=black,fontSize=17.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.Center,maxLines=2);Text(if(serve)"◀ 🏐" else "🏐 ▶",color=black,fontSize=14.sp)}}

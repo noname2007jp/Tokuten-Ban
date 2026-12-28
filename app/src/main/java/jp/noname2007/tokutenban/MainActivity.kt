@@ -52,6 +52,7 @@ private fun readStore(c:Context):Store {
  Store(j.optJSONArray("teams").strings().ifEmpty{Store().teams},j.optJSONArray("active").strings(),games,
   j.optString("rule","一般3セット"),j.optBoolean("deuce",true),j.optString("event"),j.optInt("number",1))
 } catch(_:Exception){Store()}
+}
 private fun writeStore(c:Context,s:Store){
  val j=JSONObject().put("teams",JSONArray(s.teams)).put("active",JSONArray(s.active)).put("rule",s.rule)
   .put("deuce",s.deuce).put("event",s.event).put("number",s.number)

@@ -141,7 +141,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
       Text("第${i+1}セット  ${p.first} - ${p.second}",color=black,fontSize=if(results.size>=4)9.sp else 10.sp,fontWeight=FontWeight.Black,maxLines=1)
      }
      HorizontalDivider(color=black,thickness=2.dp)
-     Text("セットカウント\\n${m.wa} - ${m.wb}",color=black,fontSize=if(results.size>=4)11.sp else 13.sp,fontWeight=FontWeight.Black,maxLines=2,textAlign=TextAlign.Center,lineHeight=14.sp)
+     Text("セットカウント\n${m.wa} - ${m.wb}",color=black,fontSize=if(results.size>=4)11.sp else 13.sp,fontWeight=FontWeight.Black,maxLines=2,textAlign=TextAlign.Center,lineHeight=14.sp)
     }
     TeamPlate(b,Modifier.weight(1f),m.serve==1){onTeam("B")}
    }

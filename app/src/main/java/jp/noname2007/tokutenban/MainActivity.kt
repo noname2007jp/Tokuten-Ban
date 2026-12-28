@@ -75,7 +75,6 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
  var finalResults by remember{mutableStateOf<List<Pair<Int,Int>>?>(null)}
  var awaitingNextSet by remember{mutableStateOf(false)}
  var matchFinished by remember{mutableStateOf(false)}
- val undo=remember{mutableStateListOf<Match>()}
  var picker by remember{mutableStateOf<String?>(null)}
  var custom by remember{mutableStateOf("")};var keep by remember{mutableStateOf(true)}
  fun save(s:Store){store=s;writeStore(ctx,s)}
@@ -85,7 +84,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
   val win=if(store.deuce){when{match.a>=t&&match.a-match.b>=2->0;match.b>=t&&match.b-match.a>=2->1;else->-1}}else{when{match.a>=t->0;match.b>=t->1;else->-1}}
   if(win<0)return
   finalScore=match.a to match.b
-  undo.add(match);val ss=match.sets+(match.a to match.b)
+  val ss=match.sets+(match.a to match.b)
   match=match.copy(a=0,b=0,sets=ss,wa=match.wa+if(win==0)1 else 0,wb=match.wb+if(win==1)1 else 0,serve=1-match.serve)
   awaitingNextSet=true
   val need=if(store.rule=="一般5セット")3 else 2
@@ -93,14 +92,13 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
    val winner=if(match.wa>match.wb)aName else bName
    val g=Game(dateNow(),store.event,aName,bName,ss,winner)
    save(store.copy(games=listOf(g)+store.games,number=store.number+1))
-   finalResults=ss;match=Match();matchFinished=true;undo.clear()
+   finalResults=ss;match=Match();matchFinished=true
   }
  }
  fun point(side:Int,delta:Int){
   if(awaitingNextSet){finalScore=null;awaitingNextSet=false;return}
   if(matchFinished)return
   finalScore=null
-  undo.add(match)
   match=if(side==0)match.copy(a=(match.a+delta).coerceAtLeast(0)) else match.copy(b=(match.b+delta).coerceAtLeast(0))
   if(delta>0)finishGame()
  }
@@ -110,7 +108,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
    if(ss.isNotEmpty()){val w=when{match.wa>match.wb->aName;match.wb>match.wa->bName;match.a>match.b->aName;match.b>match.a->bName;else->"引き分け"}
     save(store.copy(games=listOf(Game(dateNow(),store.event,aName,bName,ss,w))+store.games,number=store.number+1))}
   }
-  match=Match();finalScore=null;finalResults=null;awaitingNextSet=false;matchFinished=false;undo.clear()
+  match=Match();finalScore=null;finalResults=null;awaitingNextSet=false;matchFinished=false
  }
  MaterialTheme(colorScheme=darkColorScheme(primary=orange,background=black,surface=dark)){
   Column(Modifier.fillMaxSize().background(black).statusBarsPadding()){
@@ -120,7 +118,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
    }
    when(page){
     "得点板"->Box(Modifier.fillMaxSize()){
-     Board(aName,bName,match,store,finalScore,finalResults,{picker=it},{point(it,1)},{point(it,-1)},{if(awaitingNextSet){finalScore=null;awaitingNextSet=false}else if(!matchFinished&&undo.isNotEmpty()){match=undo.removeAt(undo.lastIndex);finalScore=null}},{endMatch()},{page="メニュー"})
+     Board(aName,bName,match,store,finalScore,finalResults,{picker=it},{point(it,1)},{point(it,-1)},{endMatch()},{page="メニュー"})
     }
     "チーム管理"->Teams(store,::save)
     "試合履歴"->History(store.games)
@@ -142,7 +140,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
   dismissButton={TextButton(onClick={picker=null}){Text("閉じる")}})
 }
 
-@Composable fun Board(a:String,b:String,m:Match,s:Store,finalScore:Pair<Int,Int>?,finalResults:List<Pair<Int,Int>>?,onTeam:(String)->Unit,plus:(Int)->Unit,minus:(Int)->Unit,undo:()->Unit,endMatch:()->Unit,onMenu:()->Unit){
+@Composable fun Board(a:String,b:String,m:Match,s:Store,finalScore:Pair<Int,Int>?,finalResults:List<Pair<Int,Int>>?,onTeam:(String)->Unit,plus:(Int)->Unit,minus:(Int)->Unit,endMatch:()->Unit,onMenu:()->Unit){
  val results=if(m.sets.isNotEmpty())m.sets else finalResults.orEmpty()
  val completedScore=if(m.a==0&&m.b==0)finalScore else null
  BoxWithConstraints(Modifier.fillMaxSize().background(black).padding(horizontal=7.dp, vertical=6.dp)){
@@ -156,7 +154,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
       results.forEachIndexed{i,p->
        Column(horizontalAlignment=Alignment.CenterHorizontally,modifier=Modifier.fillMaxWidth()){
         Text("第${i+1}セット",color=black,fontSize=14.sp,fontWeight=FontWeight.Bold,maxLines=1)
-        Text("${p.first}－${p.second}",color=black,fontSize=20.sp,fontWeight=FontWeight.Black,maxLines=1)
+        Text("○  ${p.first}－${p.second}  ●",color=black,fontSize=18.sp,fontWeight=FontWeight.Black,maxLines=1)
        }
       }
      }
@@ -181,8 +179,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
     ScoreAction("−1",paper,Modifier.weight(1f).fillMaxHeight()){minus(1)}
    }
    Row(Modifier.fillMaxWidth().weight(0.16f),horizontalArrangement=Arrangement.spacedBy(gap)){
-    Action("UNDO",Modifier.weight(1f).fillMaxHeight(),undo)
-    Action("試合終了",Modifier.weight(1.2f).fillMaxHeight(),endMatch)
+    Action("試合終了",Modifier.fillMaxWidth().fillMaxHeight(),endMatch)
    }
   }
   IconButton(onClick=onMenu,modifier=Modifier.align(Alignment.TopEnd).padding(1.dp).size(40.dp)){Icon(Icons.Default.Menu,null,tint=Color.White)}
@@ -199,7 +196,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
 @Composable fun TeamPlate(name:String,mod:Modifier,serve:Boolean,click:()->Unit){Column(mod.fillMaxHeight().background(paper,RoundedCornerShape(8.dp)).border(2.dp,Color.Gray,RoundedCornerShape(8.dp)).clickable{click()}.padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){Text(name,color=black,fontSize=17.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.Center,maxLines=2);Text(if(serve)"◀ 🏐" else "🏐 ▶",color=black,fontSize=14.sp)}}
 @Composable fun Score(n:Int,mod:Modifier){Box(mod.fillMaxHeight().background(orange,RoundedCornerShape(7.dp)).border(2.dp,Color(0xFFB65C00),RoundedCornerShape(7.dp)),contentAlignment=Alignment.Center){Text(n.toString(),color=black,fontSize=100.sp,fontWeight=FontWeight.Black)}}
 @Composable fun ScoreAction(t:String,c:Color,m:Modifier,click:()->Unit){Box(m.height(66.dp).background(c,RoundedCornerShape(8.dp)).clickable{click()},contentAlignment=Alignment.Center){Text(t,color=black,fontSize=32.sp,fontWeight=FontWeight.Black)}}
-@Composable fun Action(t:String,m:Modifier,click:()->Unit){Box(m.height(55.dp).background(dark,RoundedCornerShape(8.dp)).clickable{click()},contentAlignment=Alignment.Center){Text(t,color=Color.White,fontSize=13.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.Center)}}
+@Composable fun Action(t:String,m:Modifier,click:()->Unit){Box(m.height(55.dp).border(1.dp,muted,RoundedCornerShape(8.dp)).clickable{click()},contentAlignment=Alignment.Center){Text(t,color=Color.White,fontSize=13.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.Center)}}
 @Composable fun MenuRow(t:String,click:()->Unit){Text(t,Modifier.fillMaxWidth().padding(vertical=6.dp).background(dark,RoundedCornerShape(8.dp)).clickable{click()}.padding(16.dp),color=Color.White,fontSize=18.sp)}
 
 @Composable fun Teams(s:Store,save:(Store)->Unit){

@@ -154,7 +154,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
       results.forEachIndexed{i,p->
        Column(horizontalAlignment=Alignment.CenterHorizontally,modifier=Modifier.fillMaxWidth()){
         Text("第${i+1}セット",color=black,fontSize=14.sp,fontWeight=FontWeight.Bold,maxLines=1)
-        Text("○  ${p.first}－${p.second}  ●",color=black,fontSize=18.sp,fontWeight=FontWeight.Black,maxLines=1)
+        Text("${if(p.first>p.second)"○" else "●"}  ${p.first}－${p.second}  ${if(p.first>p.second)"●" else "○"}",color=black,fontSize=18.sp,fontWeight=FontWeight.Black,maxLines=1)
        }
       }
      }

@@ -73,6 +73,8 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
  var match by remember{mutableStateOf(Match())}
  var finalScore by remember{mutableStateOf<Pair<Int,Int>?>(null)}
  var finalResults by remember{mutableStateOf<List<Pair<Int,Int>>?>(null)}
+ var awaitingNextSet by remember{mutableStateOf(false)}
+ var matchFinished by remember{mutableStateOf(false)}
  val undo=remember{mutableStateListOf<Match>()}
  var picker by remember{mutableStateOf<String?>(null)}
  var custom by remember{mutableStateOf("")};var keep by remember{mutableStateOf(true)}
@@ -85,25 +87,30 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
   finalScore=match.a to match.b
   undo.add(match);val ss=match.sets+(match.a to match.b)
   match=match.copy(a=0,b=0,sets=ss,wa=match.wa+if(win==0)1 else 0,wb=match.wb+if(win==1)1 else 0,serve=1-match.serve)
+  awaitingNextSet=true
   val need=if(store.rule=="一般5セット")3 else 2
   if(match.wa>=need||match.wb>=need){
    val winner=if(match.wa>match.wb)aName else bName
    val g=Game(dateNow(),store.event,aName,bName,ss,winner)
-   save(store.copy(games=listOf(g)+store.games,number=store.number+1));match=Match();undo.clear()
+   save(store.copy(games=listOf(g)+store.games,number=store.number+1))
+   finalResults=ss;match=Match();matchFinished=true;undo.clear()
   }
  }
  fun point(side:Int,delta:Int){
+  if(awaitingNextSet){finalScore=null;awaitingNextSet=false;return}
+  if(matchFinished)return
   finalScore=null
-  finalResults=null
   undo.add(match)
   match=if(side==0)match.copy(a=(match.a+delta).coerceAtLeast(0)) else match.copy(b=(match.b+delta).coerceAtLeast(0))
   if(delta>0)finishGame()
  }
  fun endMatch(){
-  val ss=if(match.a+match.b>0)match.sets+(match.a to match.b) else match.sets
-  if(ss.isNotEmpty()){finalResults=ss;val w=when{match.wa>match.wb->aName;match.wb>match.wa->bName;match.a>match.b->aName;match.b>match.a->bName;else->"引き分け"}
-   save(store.copy(games=listOf(Game(dateNow(),store.event,aName,bName,ss,w))+store.games,number=store.number+1))}
-  match=Match();undo.clear()
+  if(!matchFinished){
+   val ss=if(match.a+match.b>0)match.sets+(match.a to match.b) else match.sets
+   if(ss.isNotEmpty()){val w=when{match.wa>match.wb->aName;match.wb>match.wa->bName;match.a>match.b->aName;match.b>match.a->bName;else->"引き分け"}
+    save(store.copy(games=listOf(Game(dateNow(),store.event,aName,bName,ss,w))+store.games,number=store.number+1))}
+  }
+  match=Match();finalScore=null;finalResults=null;awaitingNextSet=false;matchFinished=false;undo.clear()
  }
  MaterialTheme(colorScheme=darkColorScheme(primary=orange,background=black,surface=dark)){
   Column(Modifier.fillMaxSize().background(black).statusBarsPadding()){
@@ -113,7 +120,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
    }
    when(page){
     "得点板"->Box(Modifier.fillMaxSize()){
-     Board(aName,bName,match,store,finalScore,finalResults,{picker=it},{point(it,1)},{point(it,-1)},{if(undo.isNotEmpty()){match=undo.removeAt(undo.lastIndex);finalScore=null}},{finishGame()},{endMatch()},{page="メニュー"})
+     Board(aName,bName,match,store,finalScore,finalResults,{picker=it},{point(it,1)},{point(it,-1)},{if(awaitingNextSet){finalScore=null;awaitingNextSet=false}else if(!matchFinished&&undo.isNotEmpty()){match=undo.removeAt(undo.lastIndex);finalScore=null}},{endMatch()},{page="メニュー"})
     }
     "チーム管理"->Teams(store,::save)
     "試合履歴"->History(store.games)
@@ -135,7 +142,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
   dismissButton={TextButton(onClick={picker=null}){Text("閉じる")}})
 }
 
-@Composable fun Board(a:String,b:String,m:Match,s:Store,finalScore:Pair<Int,Int>?,finalResults:List<Pair<Int,Int>>?,onTeam:(String)->Unit,plus:(Int)->Unit,minus:(Int)->Unit,undo:()->Unit,endSet:()->Unit,endMatch:()->Unit,onMenu:()->Unit){
+@Composable fun Board(a:String,b:String,m:Match,s:Store,finalScore:Pair<Int,Int>?,finalResults:List<Pair<Int,Int>>?,onTeam:(String)->Unit,plus:(Int)->Unit,minus:(Int)->Unit,undo:()->Unit,endMatch:()->Unit,onMenu:()->Unit){
  val results=if(m.sets.isNotEmpty())m.sets else finalResults.orEmpty()
  val completedScore=if(m.a==0&&m.b==0)finalScore else null
  BoxWithConstraints(Modifier.fillMaxSize().background(black).padding(horizontal=7.dp, vertical=6.dp)){
@@ -144,12 +151,15 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
    Row(Modifier.fillMaxWidth().weight(0.19f),horizontalArrangement=Arrangement.spacedBy(gap)){
     TeamPlate(a,Modifier.weight(1f),m.serve==0){onTeam("A")}
     Column(Modifier.weight(1.22f).fillMaxHeight().background(paper,RoundedCornerShape(8.dp)).border(2.dp,Color(0xFF777777),RoundedCornerShape(8.dp)).padding(horizontal=5.dp, vertical=3.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.SpaceEvenly){
-     if(results.isEmpty())Text("セット結果",color=black,fontSize=11.sp,fontWeight=FontWeight.Bold)
-     results.forEachIndexed{i,p->
-      Text("第${i+1}セット  ${p.first}-${p.second}",color=black,fontSize=if(results.size>=4)12.sp else 14.sp,fontWeight=FontWeight.Black,maxLines=1)
+     if(results.isEmpty())Text("セット結果",color=black,fontSize=14.sp,fontWeight=FontWeight.Bold)
+     Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(2.dp)){
+      results.forEachIndexed{i,p->
+       Column(horizontalAlignment=Alignment.CenterHorizontally,modifier=Modifier.fillMaxWidth()){
+        Text("第${i+1}セット",color=black,fontSize=14.sp,fontWeight=FontWeight.Bold,maxLines=1)
+        Text("${p.first}－${p.second}",color=black,fontSize=20.sp,fontWeight=FontWeight.Black,maxLines=1)
+       }
+      }
      }
-     HorizontalDivider(color=black,thickness=2.dp)
-     Text("セットカウント\n${m.wa} - ${m.wb}",color=black,fontSize=if(results.size>=4)11.sp else 13.sp,fontWeight=FontWeight.Black,maxLines=2,textAlign=TextAlign.Center,lineHeight=14.sp)
     }
     TeamPlate(b,Modifier.weight(1f),m.serve==1){onTeam("B")}
    }
@@ -172,8 +182,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
    }
    Row(Modifier.fillMaxWidth().weight(0.16f),horizontalArrangement=Arrangement.spacedBy(gap)){
     Action("UNDO",Modifier.weight(1f).fillMaxHeight(),undo)
-    Action("セット終了",Modifier.weight(1.2f).fillMaxHeight(),endSet)
-    Action("試合終了",Modifier.weight(1.1f).fillMaxHeight(),endMatch)
+    Action("試合終了",Modifier.weight(1.2f).fillMaxHeight(),endMatch)
    }
   }
   IconButton(onClick=onMenu,modifier=Modifier.align(Alignment.TopEnd).padding(1.dp).size(40.dp)){Icon(Icons.Default.Menu,null,tint=Color.White)}

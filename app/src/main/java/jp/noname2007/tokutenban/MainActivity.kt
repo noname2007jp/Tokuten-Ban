@@ -39,8 +39,10 @@ data class Store(val teams:List<String> = listOf("Aチーム","Bチーム","VBC"
 data class Match(val a:Int=0,val b:Int=0,val sets:List<Pair<Int,Int>> = emptyList(),val wa:Int=0,val wb:Int=0,val serve:Int=0)
 
 private fun JSONArray?.strings():List<String> = if(this==null) emptyList() else (0 until length()).map{optString(it)}.filter{it.isNotBlank()}
-private fun readStore(c:Context):Store = try {
- val j=JSONObject(c.getSharedPreferences("tokuten",0).getString("store",null) ?: return Store())
+private fun readStore(c:Context):Store {
+ return try {
+ val raw = c.getSharedPreferences("tokuten",0).getString("store",null) ?: return Store()
+ val j=JSONObject(raw)
  val gs=j.optJSONArray("games") ?: JSONArray()
  val games=(0 until gs.length()).map { i ->
   val x=gs.getJSONObject(i); val sa=x.optJSONArray("sets") ?: JSONArray()

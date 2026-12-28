@@ -72,6 +72,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
  var aName by remember{mutableStateOf("Aチーム")};var bName by remember{mutableStateOf("Bチーム")}
  var match by remember{mutableStateOf(Match())}
  var finalScore by remember{mutableStateOf<Pair<Int,Int>?>(null)}
+ var finalResults by remember{mutableStateOf<List<Pair<Int,Int>>?>(null)}
  val undo=remember{mutableStateListOf<Match>()}
  var picker by remember{mutableStateOf<String?>(null)}
  var custom by remember{mutableStateOf("")};var keep by remember{mutableStateOf(true)}
@@ -93,13 +94,14 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
  }
  fun point(side:Int,delta:Int){
   finalScore=null
+  finalResults=null
   undo.add(match)
   match=if(side==0)match.copy(a=(match.a+delta).coerceAtLeast(0)) else match.copy(b=(match.b+delta).coerceAtLeast(0))
   if(delta>0)finishGame()
  }
  fun endMatch(){
   val ss=if(match.a+match.b>0)match.sets+(match.a to match.b) else match.sets
-  if(ss.isNotEmpty()){val w=when{match.wa>match.wb->aName;match.wb>match.wa->bName;match.a>match.b->aName;match.b>match.a->bName;else->"引き分け"}
+  if(ss.isNotEmpty()){finalResults=ss;val w=when{match.wa>match.wb->aName;match.wb>match.wa->bName;match.a>match.b->aName;match.b>match.a->bName;else->"引き分け"}
    save(store.copy(games=listOf(Game(dateNow(),store.event,aName,bName,ss,w))+store.games,number=store.number+1))}
   match=Match();undo.clear()
  }
@@ -111,7 +113,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
    }
    when(page){
     "得点板"->Box(Modifier.fillMaxSize()){
-     Board(aName,bName,match,store,finalScore,{picker=it},{point(it,1)},{point(it,-1)},{if(undo.isNotEmpty()){match=undo.removeAt(undo.lastIndex);finalScore=null}},{finishGame()},{endMatch()},{page="メニュー"})
+     Board(aName,bName,match,store,finalScore,finalResults,{picker=it},{point(it,1)},{point(it,-1)},{if(undo.isNotEmpty()){match=undo.removeAt(undo.lastIndex);finalScore=null}},{finishGame()},{endMatch()},{page="メニュー"})
     }
     "チーム管理"->Teams(store,::save)
     "試合履歴"->History(store.games)
@@ -133,8 +135,8 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
   dismissButton={TextButton(onClick={picker=null}){Text("閉じる")}})
 }
 
-@Composable fun Board(a:String,b:String,m:Match,s:Store,finalScore:Pair<Int,Int>?,onTeam:(String)->Unit,plus:(Int)->Unit,minus:(Int)->Unit,undo:()->Unit,endSet:()->Unit,endMatch:()->Unit,onMenu:()->Unit){
- val results=m.sets
+@Composable fun Board(a:String,b:String,m:Match,s:Store,finalScore:Pair<Int,Int>?,finalResults:List<Pair<Int,Int>>?,onTeam:(String)->Unit,plus:(Int)->Unit,minus:(Int)->Unit,undo:()->Unit,endSet:()->Unit,endMatch:()->Unit,onMenu:()->Unit){
+ val results=if(m.sets.isNotEmpty())m.sets else finalResults.orEmpty()
  val completedScore=if(m.a==0&&m.b==0)finalScore else null
  BoxWithConstraints(Modifier.fillMaxSize().background(black).padding(horizontal=7.dp, vertical=6.dp)){
   val gap=5.dp
@@ -144,7 +146,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
     Column(Modifier.weight(1.22f).fillMaxHeight().background(paper,RoundedCornerShape(8.dp)).border(2.dp,Color(0xFF777777),RoundedCornerShape(8.dp)).padding(horizontal=5.dp, vertical=3.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.SpaceEvenly){
      if(results.isEmpty())Text("セット結果",color=black,fontSize=11.sp,fontWeight=FontWeight.Bold)
      results.forEachIndexed{i,p->
-      Text("第${i+1}セット  ${p.first} - ${p.second}",color=black,fontSize=if(results.size>=4)9.sp else 10.sp,fontWeight=FontWeight.Black,maxLines=1)
+      Text("第${i+1}セット  ${p.first}-${p.second}",color=black,fontSize=if(results.size>=4)12.sp else 14.sp,fontWeight=FontWeight.Black,maxLines=1)
      }
      HorizontalDivider(color=black,thickness=2.dp)
      Text("セットカウント\n${m.wa} - ${m.wb}",color=black,fontSize=if(results.size>=4)11.sp else 13.sp,fontWeight=FontWeight.Black,maxLines=2,textAlign=TextAlign.Center,lineHeight=14.sp)

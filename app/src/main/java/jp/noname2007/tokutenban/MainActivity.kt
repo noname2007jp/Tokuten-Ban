@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -35,7 +35,7 @@ private val muted = Color(0xFF9DA3AD)
 data class Game(val date:String, val event:String, val a:String, val b:String, val sets:List<Pair<Int,Int>>, val winner:String)
 data class Store(val teams:List<String> = listOf("Aチーム","Bチーム","VBC","グリーンファイターズ","ブルースカイ","さくらクラブ","ひまわり","NEOバレー","ミラクルズ","ウィングス"),
  val active:List<String> = listOf("Aチーム","Bチーム","VBC","グリーンファイターズ","ブルースカイ"), val games:List<Game> = emptyList(),
- val rule:String="一般3セット", val deuce:Boolean=true, val event:String="", val number:Int=1)
+ val rule:String="小学生3セット", val deuce:Boolean=true, val event:String="", val number:Int=1)
 data class Match(val a:Int=0,val b:Int=0,val sets:List<Pair<Int,Int>> = emptyList(),val wa:Int=0,val wb:Int=0,val serve:Int=0)
 
 private fun JSONArray?.strings():List<String> = if(this==null) emptyList() else (0 until length()).map{optString(it)}.filter{it.isNotBlank()}
@@ -50,7 +50,7 @@ private fun readStore(c:Context):Store {
   Game(x.optString("date"),x.optString("event"),x.optString("a"),x.optString("b"),ss,x.optString("winner"))
  }
  Store(j.optJSONArray("teams").strings().ifEmpty{Store().teams},j.optJSONArray("active").strings(),games,
-  j.optString("rule","一般3セット"),j.optBoolean("deuce",true),j.optString("event"),j.optInt("number",1))
+  j.optString("rule","小学生3セット"),j.optBoolean("deuce",true),j.optString("event"),j.optInt("number",1))
 } catch(_:Exception){Store()}
 }
 private fun writeStore(c:Context,s:Store){
@@ -102,22 +102,19 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
  MaterialTheme(colorScheme=darkColorScheme(primary=orange,background=black,surface=dark)){
   Column(Modifier.fillMaxSize().background(black).statusBarsPadding()){
    if(page!="得点板") Row(Modifier.fillMaxWidth().background(dark).padding(12.dp),verticalAlignment=Alignment.CenterVertically){
-    Text("☰",Modifier.clickable{page="メニュー"},color=Color.White,fontSize=24.sp)
-    Text(page,Modifier.weight(1f).padding(start=16.dp),color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold)
-    IconButton(onClick={page="設定"}){Icon(Icons.Default.Settings,null,tint=Color.White)}
+    Text(page,Modifier.weight(1f),color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold)
    }
    when(page){
     "得点板"->Box(Modifier.fillMaxSize()){
-     Board(aName,bName,match,store,{picker=it},{point(it,1)},{point(it,-1)},{if(undo.isNotEmpty())match=undo.removeAt(undo.lastIndex)},{finishGame()},{endMatch()})
-     IconButton(onClick={page="設定"},modifier=Modifier.align(Alignment.TopEnd).padding(2.dp)){Icon(Icons.Default.Settings,null,tint=Color(0xFF555555))}
+     Board(aName,bName,match,store,{picker=it},{point(it,1)},{point(it,-1)},{if(undo.isNotEmpty())match=undo.removeAt(undo.lastIndex)},{finishGame()},{endMatch()},{page="メニュー"})
     }
     "チーム管理"->Teams(store,::save)
     "試合履歴"->History(store.games)
     "成績分析"->Analysis(store)
-    "設定"->Settings(store,::save)
-    else->Column(Modifier.fillMaxSize().padding(16.dp)){listOf("得点板","チーム管理","試合履歴","成績分析","設定").forEach{MenuRow(it){page=it}}}
+    "得点ルール"->Settings(store,::save)
+    else->Column(Modifier.fillMaxSize().padding(16.dp)){listOf("得点板","チーム管理","試合履歴","成績分析","得点ルール").forEach{MenuRow(it){page=it}}}
    }
-   if(page!="得点板") NavigationBar(containerColor=dark){listOf("得点板","チーム管理","試合履歴","成績分析","設定").forEach{NavigationBarItem(selected=page==it,onClick={page=it},icon={Text(when(it){"得点板"->"🏐";"チーム管理"->"👥";"試合履歴"->"📋";"成績分析"->"📊";else->"⚙"})},label={Text(it,fontSize=10.sp)})}}
+   if(page!="得点板") NavigationBar(containerColor=dark){listOf("得点板","チーム管理","試合履歴","成績分析","得点ルール").forEach{NavigationBarItem(selected=page==it,onClick={page=it},icon={Text(when(it){"得点板"->"🏐";"チーム管理"->"👥";"試合履歴"->"📋";"成績分析"->"📊";else->"🏐"})},label={Text(it,fontSize=10.sp)})}}
   }
  }
  if(picker!=null) AlertDialog(onDismissRequest={picker=null},title={Text(if(picker=="A")"Aチーム選択" else "Bチーム選択")},
@@ -131,7 +128,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
   dismissButton={TextButton(onClick={picker=null}){Text("閉じる")}})
 }
 
-@Composable fun Board(a:String,b:String,m:Match,s:Store,onTeam:(String)->Unit,plus:(Int)->Unit,minus:(Int)->Unit,undo:()->Unit,endSet:()->Unit,endMatch:()->Unit){
+@Composable fun Board(a:String,b:String,m:Match,s:Store,onTeam:(String)->Unit,plus:(Int)->Unit,minus:(Int)->Unit,undo:()->Unit,endSet:()->Unit,endMatch:()->Unit,onMenu:()->Unit){
  val results=m.sets
  BoxWithConstraints(Modifier.fillMaxSize().background(black).padding(horizontal=7.dp, vertical=6.dp)){
   val gap=5.dp
@@ -144,7 +141,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
       Text("第${i+1}セット  ${p.first} - ${p.second}",color=black,fontSize=if(results.size>=4)9.sp else 10.sp,fontWeight=FontWeight.Black,maxLines=1)
      }
      HorizontalDivider(color=black,thickness=2.dp)
-     Text("セットカウント  ${m.wa} - ${m.wb}",color=black,fontSize=if(results.size>=4)13.sp else 15.sp,fontWeight=FontWeight.Black,maxLines=1)
+     Text("セットカウント\\n${m.wa} - ${m.wb}",color=black,fontSize=if(results.size>=4)11.sp else 13.sp,fontWeight=FontWeight.Black,maxLines=2,textAlign=TextAlign.Center,lineHeight=14.sp)
     }
     TeamPlate(b,Modifier.weight(1f),m.serve==1){onTeam("B")}
    }
@@ -154,6 +151,8 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
      Text("第${s.number}試合",color=black,fontSize=12.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.Center)
      HorizontalDivider(Modifier.padding(vertical=4.dp),color=black,thickness=2.dp)
      Text("第${m.sets.size+1}\nセット",color=black,fontSize=15.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.Center,lineHeight=17.sp)
+     HorizontalDivider(Modifier.padding(vertical=3.dp),color=black,thickness=1.dp)
+     Text("目標 ${target(s.rule,m.sets.size+1)}点",color=black,fontSize=12.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.Center,maxLines=1)
     }
     ScoreDigits(m.b,Modifier.weight(2f))
    }
@@ -170,6 +169,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
     Action("試合終了",Modifier.weight(1.1f).fillMaxHeight(),endMatch)
    }
   }
+  IconButton(onClick=onMenu,modifier=Modifier.align(Alignment.TopEnd).padding(1.dp).size(40.dp)){Icon(Icons.Default.Menu,null,tint=Color.White)}
  }
 }
 @Composable fun ScoreDigits(n:Int,mod:Modifier){
@@ -196,7 +196,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
 }
 @Composable fun Settings(s:Store,save:(Store)->Unit){
  Column(Modifier.fillMaxSize().padding(16.dp)){
-  Text("試合設定",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.height(8.dp));Text("得点ルール",color=muted)
+  Text("得点ルール",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.height(8.dp));Text("得点ルール",color=muted)
   listOf("小学生3セット","一般3セット","一般5セット","カスタム15点").forEach{r->Row(verticalAlignment=Alignment.CenterVertically){RadioButton(s.rule==r,{save(s.copy(rule=r))});Text(r,color=Color.White)}}
   Row(verticalAlignment=Alignment.CenterVertically){Checkbox(s.deuce,{save(s.copy(deuce=it))});Text("デュースあり（2点差）",color=Color.White)}
   var event by remember(s.event){mutableStateOf(s.event)}

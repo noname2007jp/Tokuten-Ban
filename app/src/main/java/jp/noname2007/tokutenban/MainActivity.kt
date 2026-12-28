@@ -132,32 +132,32 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
 }
 
 @Composable fun Board(a:String,b:String,m:Match,s:Store,onTeam:(String)->Unit,plus:(Int)->Unit,minus:(Int)->Unit,undo:()->Unit,endSet:()->Unit,endMatch:()->Unit){
- val last=m.sets.takeLast(2)
+ val results=m.sets
  BoxWithConstraints(Modifier.fillMaxSize().background(black).padding(horizontal=7.dp, vertical=6.dp)){
   val gap=5.dp
   Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(gap)){
    Row(Modifier.fillMaxWidth().weight(0.19f),horizontalArrangement=Arrangement.spacedBy(gap)){
     TeamPlate(a,Modifier.weight(1f),m.serve==0){onTeam("A")}
     Column(Modifier.weight(1.22f).fillMaxHeight().background(paper,RoundedCornerShape(8.dp)).border(2.dp,Color(0xFF777777),RoundedCornerShape(8.dp)).padding(horizontal=5.dp, vertical=3.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.SpaceEvenly){
-     if(last.isEmpty())Text("セット結果",color=black,fontSize=12.sp,fontWeight=FontWeight.Bold)
-     last.forEachIndexed{i,p->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
-      Text("第${m.sets.size-last.size+i+1}セット",color=black,fontSize=11.sp,fontWeight=FontWeight.Black)
-      Text("${p.first} - ${p.second}",color=black,fontSize=17.sp,fontWeight=FontWeight.Black)
-     }}
+     if(results.isEmpty())Text("セット結果",color=black,fontSize=11.sp,fontWeight=FontWeight.Bold)
+     results.forEachIndexed{i,p->
+      Text("第${i+1}セット  ${p.first} - ${p.second}",color=black,fontSize=if(results.size>=4)9.sp else 10.sp,fontWeight=FontWeight.Black,maxLines=1)
+     }
      HorizontalDivider(color=black,thickness=2.dp)
-     Text("${m.wa} - ${m.wb}",color=black,fontSize=22.sp,fontWeight=FontWeight.Black)
+     Text("セットカウント  ${m.wa} - ${m.wb}",color=black,fontSize=if(results.size>=4)13.sp else 15.sp,fontWeight=FontWeight.Black,maxLines=1)
     }
     TeamPlate(b,Modifier.weight(1f),m.serve==1){onTeam("B")}
    }
-   Row(Modifier.fillMaxWidth().weight(0.43f),horizontalArrangement=Arrangement.spacedBy(gap)){
+   Row(Modifier.fillMaxWidth().weight(0.215f),horizontalArrangement=Arrangement.spacedBy(gap)){
     ScoreDigits(m.a,Modifier.weight(2f))
     Column(Modifier.weight(1.12f).fillMaxHeight().background(paper,RoundedCornerShape(8.dp)).border(2.dp,Color(0xFF777777),RoundedCornerShape(8.dp)).padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
-     Text("第${s.number}試合",color=black,fontSize=14.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.Center)
-     HorizontalDivider(Modifier.padding(vertical=10.dp),color=black,thickness=3.dp)
-     Text("第${m.sets.size+1}\\nセット",color=black,fontSize=19.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.Center,lineHeight=22.sp)
+     Text("第${s.number}試合",color=black,fontSize=12.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.Center)
+     HorizontalDivider(Modifier.padding(vertical=4.dp),color=black,thickness=2.dp)
+     Text("第${m.sets.size+1}\nセット",color=black,fontSize=15.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.Center,lineHeight=17.sp)
     }
     ScoreDigits(m.b,Modifier.weight(2f))
    }
+   Spacer(Modifier.weight(0.215f).fillMaxWidth())
    Row(Modifier.fillMaxWidth().weight(0.19f),horizontalArrangement=Arrangement.spacedBy(gap)){
     ScoreAction("+1",gold,Modifier.weight(1f).fillMaxHeight()){plus(0)}
     ScoreAction("−1",paper,Modifier.weight(1f).fillMaxHeight()){minus(0)}

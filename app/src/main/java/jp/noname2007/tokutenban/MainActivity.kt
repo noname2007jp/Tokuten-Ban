@@ -129,15 +129,27 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
    if(page!="得点板") NavigationBar(containerColor=dark){listOf("得点板","チーム管理","試合履歴","成績分析","得点ルール").forEach{NavigationBarItem(selected=page==it,onClick={page=it},icon={Text(when(it){"得点板"->"🏐";"チーム管理"->"👥";"試合履歴"->"📋";"成績分析"->"📊";else->"🏐"})},label={Text(it,fontSize=10.sp)})}}
   }
  }
- if(picker!=null) AlertDialog(onDismissRequest={picker=null},title={Text(if(picker=="A")"Aチーム選択" else "Bチーム選択")},
-  text={Column(Modifier.fillMaxWidth()){
-   Text("今回参加するチーム",fontWeight=FontWeight.Bold)
-   LazyColumn(Modifier.heightIn(max=210.dp)){items(store.active){name->Text(name,Modifier.fillMaxWidth().clickable{if(picker=="A")aName=name else bName=name;picker=null}.padding(10.dp),color=black,fontSize=18.sp);Divider()}}
-   Spacer(Modifier.height(8.dp));OutlinedTextField(custom,{custom=it},label={Text("チーム名を直接入力")},singleLine=true)
-   Row(verticalAlignment=Alignment.CenterVertically){Checkbox(keep,{keep=it});Text("登録チームにも追加",fontSize=12.sp)}
-  }},
-  confirmButton={TextButton(onClick={val n=custom.trim();if(n.isNotEmpty()){if(picker=="A")aName=n else bName=n;if(keep)save(store.copy(teams=(store.teams+n).distinct(),active=(store.active+n).distinct()));custom="";picker=null}}){Text("入力名で決定")}},
-  dismissButton={TextButton(onClick={picker=null}){Text("閉じる")}})
+ if(picker!=null) {
+  val otherTeam=if(picker=="A")bName else aName
+  val duplicateCustom=custom.trim().isNotEmpty()&&custom.trim()==otherTeam
+  AlertDialog(onDismissRequest={picker=null},title={Text(if(picker=="A")"Aチーム選択" else "Bチーム選択")},
+   text={Column(Modifier.fillMaxWidth()){
+    Text("今回参加するチーム",fontWeight=FontWeight.Bold)
+    LazyColumn(Modifier.heightIn(max=210.dp)){items(store.active){name->
+     val unavailable=name==otherTeam
+     Column {
+      Text(name,Modifier.fillMaxWidth().then(if(unavailable)Modifier else Modifier.clickable{if(picker=="A")aName=name else bName=name;picker=null}).padding(10.dp),
+       color=if(unavailable)muted else black,fontSize=18.sp)
+      Divider()
+     }
+    }}
+    Spacer(Modifier.height(8.dp));OutlinedTextField(custom,{custom=it},label={Text("チーム名を直接入力")},singleLine=true)
+    if(duplicateCustom)Text("相手チームと同じ名前は指定できません。",color=Color(0xFFFF8A80),fontSize=12.sp)
+    Row(verticalAlignment=Alignment.CenterVertically){Checkbox(keep,{keep=it});Text("登録チームにも追加",fontSize=12.sp)}
+   }},
+   confirmButton={TextButton(enabled=custom.trim().isNotEmpty()&&!duplicateCustom,onClick={val n=custom.trim();if(picker=="A")aName=n else bName=n;if(keep)save(store.copy(teams=(store.teams+n).distinct(),active=(store.active+n).distinct()));custom="";picker=null}){Text("入力名で決定")}},
+   dismissButton={TextButton(onClick={picker=null}){Text("閉じる")}})
+ }
 }
 
 @Composable fun Board(a:String,b:String,m:Match,s:Store,finalScore:Pair<Int,Int>?,finalResults:List<Pair<Int,Int>>?,onTeam:(String)->Unit,plus:(Int)->Unit,minus:(Int)->Unit,endMatch:()->Unit,onMenu:()->Unit){
@@ -208,6 +220,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
  }
 }
 @Composable fun Settings(s:Store,save:(Store)->Unit){
+ var showResetConfirm by remember{mutableStateOf(false)}
  Column(Modifier.fillMaxSize().padding(16.dp)){
   Text("得点ルール",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.height(8.dp));Text("得点ルール",color=muted)
   listOf("小学生3セット","一般3セット","一般5セット","カスタム15点").forEach{r->Row(verticalAlignment=Alignment.CenterVertically){RadioButton(s.rule==r,{save(s.copy(rule=r))});Text(r,color=Color.White)}}
@@ -216,8 +229,14 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
   OutlinedTextField(event,{event=it},Modifier.fillMaxWidth(),label={Text("大会名（任意）")})
   Button(onClick={save(s.copy(event=event))}){Text("大会名を保存")}
   Text("試合番号：第${s.number}試合",color=Color.White,modifier=Modifier.padding(top=16.dp))
+  OutlinedButton(onClick={showResetConfirm=true},modifier=Modifier.padding(top=6.dp)){Text("試合番号を第1試合に戻す")}
   Text("データはこの端末内に保存されます。",color=muted,fontSize=12.sp)
  }
+ if(showResetConfirm)AlertDialog(onDismissRequest={showResetConfirm=false},
+  title={Text("試合番号のリセット")},
+  text={Text("試合番号を第1試合に戻しますか？保存済みの試合履歴は削除されません。")},
+  confirmButton={TextButton(onClick={save(s.copy(number=1));showResetConfirm=false}){Text("リセット")}},
+  dismissButton={TextButton(onClick={showResetConfirm=false}){Text("キャンセル")}})
 }
 @Composable fun History(games:List<Game>){
  Column(Modifier.fillMaxSize().padding(14.dp)){Text("試合履歴",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold)

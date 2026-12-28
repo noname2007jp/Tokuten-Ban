@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -70,6 +71,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
  var page by remember{mutableStateOf("得点板")}
  var aName by remember{mutableStateOf("Aチーム")};var bName by remember{mutableStateOf("Bチーム")}
  var match by remember{mutableStateOf(Match())}
+ var finalScore by remember{mutableStateOf<Pair<Int,Int>?>(null)}
  val undo=remember{mutableStateListOf<Match>()}
  var picker by remember{mutableStateOf<String?>(null)}
  var custom by remember{mutableStateOf("")};var keep by remember{mutableStateOf(true)}
@@ -79,6 +81,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
   val n=match.sets.size+1;val t=target(store.rule,n)
   val win=if(store.deuce){when{match.a>=t&&match.a-match.b>=2->0;match.b>=t&&match.b-match.a>=2->1;else->-1}}else{when{match.a>=t->0;match.b>=t->1;else->-1}}
   if(win<0)return
+  finalScore=match.a to match.b
   undo.add(match);val ss=match.sets+(match.a to match.b)
   match=match.copy(a=0,b=0,sets=ss,wa=match.wa+if(win==0)1 else 0,wb=match.wb+if(win==1)1 else 0,serve=1-match.serve)
   val need=if(store.rule=="一般5セット")3 else 2
@@ -89,6 +92,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
   }
  }
  fun point(side:Int,delta:Int){
+  finalScore=null
   undo.add(match)
   match=if(side==0)match.copy(a=(match.a+delta).coerceAtLeast(0)) else match.copy(b=(match.b+delta).coerceAtLeast(0))
   if(delta>0)finishGame()
@@ -102,11 +106,12 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
  MaterialTheme(colorScheme=darkColorScheme(primary=orange,background=black,surface=dark)){
   Column(Modifier.fillMaxSize().background(black).statusBarsPadding()){
    if(page!="得点板") Row(Modifier.fillMaxWidth().background(dark).padding(12.dp),verticalAlignment=Alignment.CenterVertically){
+    IconButton(onClick={page="得点板"}){Icon(Icons.Default.ArrowBack,contentDescription="得点板へ戻る",tint=Color.White)}
     Text(page,Modifier.weight(1f),color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold)
    }
    when(page){
     "得点板"->Box(Modifier.fillMaxSize()){
-     Board(aName,bName,match,store,{picker=it},{point(it,1)},{point(it,-1)},{if(undo.isNotEmpty())match=undo.removeAt(undo.lastIndex)},{finishGame()},{endMatch()},{page="メニュー"})
+     Board(aName,bName,match,store,finalScore,{picker=it},{point(it,1)},{point(it,-1)},{if(undo.isNotEmpty()){match=undo.removeAt(undo.lastIndex);finalScore=null}},{finishGame()},{endMatch()},{page="メニュー"})
     }
     "チーム管理"->Teams(store,::save)
     "試合履歴"->History(store.games)
@@ -128,8 +133,9 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
   dismissButton={TextButton(onClick={picker=null}){Text("閉じる")}})
 }
 
-@Composable fun Board(a:String,b:String,m:Match,s:Store,onTeam:(String)->Unit,plus:(Int)->Unit,minus:(Int)->Unit,undo:()->Unit,endSet:()->Unit,endMatch:()->Unit,onMenu:()->Unit){
+@Composable fun Board(a:String,b:String,m:Match,s:Store,finalScore:Pair<Int,Int>?,onTeam:(String)->Unit,plus:(Int)->Unit,minus:(Int)->Unit,undo:()->Unit,endSet:()->Unit,endMatch:()->Unit,onMenu:()->Unit){
  val results=m.sets
+ val completedScore=if(m.a==0&&m.b==0)finalScore else null
  BoxWithConstraints(Modifier.fillMaxSize().background(black).padding(horizontal=7.dp, vertical=6.dp)){
   val gap=5.dp
   Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(gap)){
@@ -146,15 +152,14 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
     TeamPlate(b,Modifier.weight(1f),m.serve==1){onTeam("B")}
    }
    Row(Modifier.fillMaxWidth().weight(0.215f),horizontalArrangement=Arrangement.spacedBy(gap)){
-    ScoreDigits(m.a,Modifier.weight(2f))
+    ScoreDigits(completedScore?.first ?: m.a,Modifier.weight(2f))
     Column(Modifier.weight(1.12f).fillMaxHeight().background(paper,RoundedCornerShape(8.dp)).border(2.dp,Color(0xFF777777),RoundedCornerShape(8.dp)).padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
      Text("第${s.number}試合",color=black,fontSize=12.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.Center)
      HorizontalDivider(Modifier.padding(vertical=4.dp),color=black,thickness=2.dp)
      Text("第${m.sets.size+1}\nセット",color=black,fontSize=15.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.Center,lineHeight=17.sp)
-     HorizontalDivider(Modifier.padding(vertical=3.dp),color=black,thickness=1.dp)
-     Text("目標 ${target(s.rule,m.sets.size+1)}点",color=black,fontSize=12.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.Center,maxLines=1)
+
     }
-    ScoreDigits(m.b,Modifier.weight(2f))
+    ScoreDigits(completedScore?.second ?: m.b,Modifier.weight(2f))
    }
    Spacer(Modifier.weight(0.215f).fillMaxWidth())
    Row(Modifier.fillMaxWidth().weight(0.19f),horizontalArrangement=Arrangement.spacedBy(gap)){

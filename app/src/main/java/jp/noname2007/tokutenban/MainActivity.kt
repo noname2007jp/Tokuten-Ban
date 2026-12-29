@@ -119,16 +119,18 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
     IconButton(onClick={page="得点板"}){Icon(Icons.Default.ArrowBack,contentDescription="得点板へ戻る",tint=Color.White)}
     Text(page,Modifier.weight(1f),color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold)
    }
-   when(page){
-    "得点板"->Box(Modifier.fillMaxSize()){
-     Board(aName,bName,match,store,finalScore,finalResults,matchFinished,{picker=it},{point(it,1)},{point(it,-1)},{showEndConfirm=true},{numberInput=store.number.toString();showNumberDialog=true},{page="メニュー"})
+   Box(Modifier.weight(1f).fillMaxWidth()){
+    when(page){
+     "得点板"->Box(Modifier.fillMaxSize()){
+      Board(aName,bName,match,store,finalScore,finalResults,matchFinished,{picker=it},{point(it,1)},{point(it,-1)},{showEndConfirm=true},{numberInput=store.number.toString();showNumberDialog=true},{page="メニュー"})
+     }
+     "チーム管理"->Teams(store,::save)
+     "試合履歴"->History(store.games)
+     "成績分析"->Analysis(store)
+     "得点ルール"->Settings(store,::save)
+     "得点表示デザイン"->DisplayDesign(store,::save)
+     else->Column(Modifier.fillMaxSize().padding(16.dp)){listOf("得点板","チーム管理","試合履歴","成績分析","得点ルール","得点表示デザイン").forEach{MenuRow(it){page=it}}}
     }
-    "チーム管理"->Teams(store,::save)
-    "試合履歴"->History(store.games)
-    "成績分析"->Analysis(store)
-    "得点ルール"->Settings(store,::save)
-    "得点表示デザイン"->DisplayDesign(store,::save)
-    else->Column(Modifier.fillMaxSize().padding(16.dp)){listOf("得点板","チーム管理","試合履歴","成績分析","得点ルール","得点表示デザイン").forEach{MenuRow(it){page=it}}}
    }
    if(page!="得点板") NavigationBar(containerColor=dark){listOf("得点板","チーム管理","試合履歴","成績分析","得点ルール").forEach{NavigationBarItem(selected=page==it,onClick={page=it},icon={Text(when(it){"得点板"->"🏐";"チーム管理"->"👥";"試合履歴"->"📋";"成績分析"->"📊";else->"🏐"})},label={Text(it,fontSize=10.sp)})}}
   }

@@ -72,7 +72,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
  var page by remember{mutableStateOf("得点板")}
  SideEffect {
   val activity = ctx as? ComponentActivity
-  activity?.requestedOrientation = if(page=="得点ルール"||page=="得点表示デザイン") ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+  activity?.requestedOrientation = if(page=="得点板") ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
  }
  var aName by remember{mutableStateOf("Aチーム")};var bName by remember{mutableStateOf("Bチーム")}
  var match by remember{mutableStateOf(Match())}

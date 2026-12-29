@@ -281,7 +281,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
  BoxWithConstraints(Modifier.fillMaxSize()){
   val landscape=maxWidth>maxHeight
   if(landscape){
-   Row(Modifier.fillMaxSize().padding(horizontal=18.dp, vertical=8.dp),horizontalArrangement=Arrangement.spacedBy(24.dp)){
+   Row(Modifier.fillMaxWidth().heightIn(min=maxHeight).verticalScroll(rememberScrollState()).padding(horizontal=18.dp, vertical=8.dp),horizontalArrangement=Arrangement.spacedBy(24.dp)){
     Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)){
      Text("得点ルール",color=Color.White,fontSize=20.sp,fontWeight=FontWeight.Bold)
      listOf("小学生3セット","一般3セット","一般5セット","カスタム15点").forEach{r->
@@ -328,7 +328,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
  BoxWithConstraints(Modifier.fillMaxSize()){
   val landscape=maxWidth>maxHeight
   if(landscape){
-   Row(Modifier.fillMaxSize().padding(horizontal=18.dp,vertical=10.dp),horizontalArrangement=Arrangement.spacedBy(24.dp),verticalAlignment=Alignment.CenterVertically){
+   Row(Modifier.fillMaxWidth().heightIn(min=maxHeight).verticalScroll(rememberScrollState()).padding(horizontal=18.dp,vertical=10.dp),horizontalArrangement=Arrangement.spacedBy(24.dp),verticalAlignment=Alignment.CenterVertically){
     Column(Modifier.weight(1f)){
      Text("得点表示デザイン",color=Color.White,fontSize=20.sp,fontWeight=FontWeight.Bold)
      Spacer(Modifier.height(8.dp))

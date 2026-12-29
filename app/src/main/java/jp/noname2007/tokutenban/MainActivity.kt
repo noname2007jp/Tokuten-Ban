@@ -38,7 +38,6 @@ data class Store(val teams:List<String> = listOf("Aチーム","Bチーム","VBC"
  val active:List<String> = listOf("Aチーム","Bチーム","VBC","グリーンファイターズ","ブルースカイ"), val games:List<Game> = emptyList(),
  val rule:String="小学生3セット", val deuce:Boolean=true, val event:String="", val number:Int=1, val design:String="オレンジ黒")
 data class Match(val a:Int=0,val b:Int=0,val sets:List<Pair<Int,Int>> = emptyList(),val wa:Int=0,val wb:Int=0,val serve:Int=0)
-data class BoardPalette(val background:Color,val panel:Color,val score:Color,val scoreText:Color,val text:Color,val muted:Color,val border:Color,val digital:Boolean)
 
 private fun JSONArray?.strings():List<String> = if(this==null) emptyList() else (0 until length()).map{optString(it)}.filter{it.isNotBlank()}
 private fun readStore(c:Context):Store {
@@ -122,7 +121,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
    }
    when(page){
     "得点板"->Box(Modifier.fillMaxSize()){
-     Board(aName,bName,match,store,finalScore,finalResults,matchFinished,store.design,{picker=it},{point(it,1)},{point(it,-1)},{showEndConfirm=true},{numberInput=store.number.toString();showNumberDialog=true},{page="メニュー"})
+     Board(aName,bName,match,store,finalScore,finalResults,matchFinished,{picker=it},{point(it,1)},{point(it,-1)},{showEndConfirm=true},{numberInput=store.number.toString();showNumberDialog=true},{page="メニュー"})
     }
     "チーム管理"->Teams(store,::save)
     "試合履歴"->History(store.games)

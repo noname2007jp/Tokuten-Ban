@@ -275,7 +275,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
 }
 @Composable fun Settings(s:Store,save:(Store)->Unit){
  var showResetConfirm by remember{mutableStateOf(false)}
- Column(Modifier.fillMaxSize().padding(16.dp)){
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)){
   Text("得点ルール",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.height(8.dp));Text("得点ルール",color=muted)
   listOf("小学生3セット","一般3セット","一般5セット","カスタム15点").forEach{r->Row(verticalAlignment=Alignment.CenterVertically){RadioButton(s.rule==r,{save(s.copy(rule=r))});Text(r,color=Color.White)}}
   Row(verticalAlignment=Alignment.CenterVertically){Checkbox(s.deuce,{save(s.copy(deuce=it))});Text("デュースあり（2点差）",color=Color.White)}
@@ -293,7 +293,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
   dismissButton={TextButton(onClick={showResetConfirm=false}){Text("キャンセル")}})
 }
 @Composable fun DisplayDesign(s:Store,save:(Store)->Unit){
- Column(Modifier.fillMaxSize().padding(16.dp)){
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)){
   Text("得点表示デザイン",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold)
   Spacer(Modifier.height(8.dp))
   Text("変更されるのは左右の得点表示部分だけです。チーム枠、セット結果枠、試合・セット番号枠、減点ボタンなどは従来のデザインのままです。",color=muted,fontSize=13.sp)

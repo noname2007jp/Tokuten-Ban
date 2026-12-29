@@ -200,7 +200,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
     }
     Row(Modifier.fillMaxWidth().weight(0.66f),horizontalArrangement=Arrangement.spacedBy(6.dp)){
      ScoreSide(a,completedScore?.first?:m.a,m.serve==0,Modifier.weight(1f),plus={plus(0)},minus={minus(0)},teamClick={onTeam("A")},showTeam=false,winner=winnerA,compactScore=true)
-     MatchNumberPanel(s.number,m.sets.size+1,Modifier.weight(0.55f).fillMaxHeight(),onNumberClick)
+     MatchNumberPanel(s.number,m.sets.size+1,Modifier.weight(0.55f).fillMaxHeight(0.33f).align(Alignment.CenterVertically),onNumberClick)
      ScoreSide(b,completedScore?.second?:m.b,m.serve==1,Modifier.weight(1f),plus={plus(1)},minus={minus(1)},teamClick={onTeam("B")},showTeam=false,winner=winnerB,compactScore=true)
     }
    }

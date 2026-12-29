@@ -70,8 +70,9 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
 @Composable fun App(ctx:Context){
  var store by remember{mutableStateOf(readStore(ctx))}
  var page by remember{mutableStateOf("得点板")}
- LaunchedEffect(page){
-  (ctx as? ComponentActivity)?.requestedOrientation = if(page=="得点ルール"||page=="得点表示デザイン") ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+ SideEffect {
+  val activity = ctx as? ComponentActivity
+  activity?.requestedOrientation = if(page=="得点ルール"||page=="得点表示デザイン") ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
  }
  var aName by remember{mutableStateOf("Aチーム")};var bName by remember{mutableStateOf("Bチーム")}
  var match by remember{mutableStateOf(Match())}

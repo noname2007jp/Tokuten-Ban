@@ -121,7 +121,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
    }
    when(page){
     "得点板"->Box(Modifier.fillMaxSize()){
-     Board(aName,bName,match,store,finalScore,finalResults,{picker=it},{point(it,1)},{point(it,-1)},{showEndConfirm=true},{numberInput=store.number.toString();showNumberDialog=true},{page="メニュー"})
+     Board(aName,bName,match,store,finalScore,finalResults,matchFinished,{picker=it},{point(it,1)},{point(it,-1)},{showEndConfirm=true},{numberInput=store.number.toString();showNumberDialog=true},{page="メニュー"})
     }
     "チーム管理"->Teams(store,::save)
     "試合履歴"->History(store.games)
@@ -170,44 +170,48 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
 
 
 @Composable fun Board(
- a:String,b:String,m:Match,s:Store,finalScore:Pair<Int,Int>?,finalResults:List<Pair<Int,Int>>?,
+ a:String,b:String,m:Match,s:Store,finalScore:Pair<Int,Int>?,finalResults:List<Pair<Int,Int>>?,matchFinished:Boolean,
  onTeam:(String)->Unit,plus:(Int)->Unit,minus:(Int)->Unit,
  onFinishRequest:()->Unit,onNumberClick:()->Unit,onMenu:()->Unit
 ){
  val results=if(m.sets.isNotEmpty())m.sets else finalResults.orEmpty()
  val completedScore=if(m.a==0&&m.b==0)finalScore else null
+ val latestSetWinner=results.lastOrNull()?.let{if(it.first>it.second)0 else if(it.second>it.first)1 else -1} ?: -1
+ val matchWinner=if(matchFinished){val aw=results.count{it.first>it.second};val bw=results.count{it.second>it.first};if(aw>bw)0 else if(bw>aw)1 else -1}else -1
+ val winnerA=if(matchWinner>=0)matchWinner==0 else latestSetWinner==0
+ val winnerB=if(matchWinner>=0)matchWinner==1 else latestSetWinner==1
  BoxWithConstraints(Modifier.fillMaxSize().background(black).padding(7.dp)){
   val landscape=maxWidth>maxHeight
   if(landscape){
    Row(Modifier.fillMaxSize(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){
-    ScoreSide(a,completedScore?.first?:m.a,m.serve==0,Modifier.weight(1f),plus={plus(0)},minus={minus(0)},teamClick={onTeam("A")})
+    ScoreSide(a,completedScore?.first?:m.a,m.serve==0,Modifier.weight(1f),plus={plus(0)},minus={minus(0)},teamClick={onTeam("A")},winner=winnerA)
     Column(Modifier.weight(0.92f).fillMaxHeight(),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)){
      ResultsPanel(results,Modifier.weight(1f).fillMaxWidth(),onFinishRequest)
      MatchNumberPanel(s.number,m.sets.size+1,Modifier.fillMaxWidth().weight(0.55f),onNumberClick)
     }
-    ScoreSide(b,completedScore?.second?:m.b,m.serve==1,Modifier.weight(1f),plus={plus(1)},minus={minus(1)},teamClick={onTeam("B")})
+    ScoreSide(b,completedScore?.second?:m.b,m.serve==1,Modifier.weight(1f),plus={plus(1)},minus={minus(1)},teamClick={onTeam("B")},winner=winnerB)
    }
   }else{
    Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(6.dp)){
     Row(Modifier.fillMaxWidth().weight(0.22f),horizontalArrangement=Arrangement.spacedBy(6.dp)){
-     TeamPlate(a,Modifier.weight(1f),m.serve==0){onTeam("A")}
+     TeamPlate(a,Modifier.weight(1f),m.serve==0,winnerA){onTeam("A")}
      ResultsPanel(results,Modifier.weight(1.35f).fillMaxHeight(),onFinishRequest)
-     TeamPlate(b,Modifier.weight(1f),m.serve==1){onTeam("B")}
+     TeamPlate(b,Modifier.weight(1f),m.serve==1,winnerB){onTeam("B")}
     }
     Row(Modifier.fillMaxWidth().weight(0.66f),horizontalArrangement=Arrangement.spacedBy(6.dp)){
-     ScoreSide(a,completedScore?.first?:m.a,m.serve==0,Modifier.weight(1f),plus={plus(0)},minus={minus(0)},teamClick={onTeam("A")},showTeam=false)
+     ScoreSide(a,completedScore?.first?:m.a,m.serve==0,Modifier.weight(1f),plus={plus(0)},minus={minus(0)},teamClick={onTeam("A")},showTeam=false,winner=winnerA,compactScore=true)
      MatchNumberPanel(s.number,m.sets.size+1,Modifier.weight(0.55f).fillMaxHeight(),onNumberClick)
-     ScoreSide(b,completedScore?.second?:m.b,m.serve==1,Modifier.weight(1f),plus={plus(1)},minus={minus(1)},teamClick={onTeam("B")},showTeam=false)
+     ScoreSide(b,completedScore?.second?:m.b,m.serve==1,Modifier.weight(1f),plus={plus(1)},minus={minus(1)},teamClick={onTeam("B")},showTeam=false,winner=winnerB,compactScore=true)
     }
    }
   }
   IconButton(onClick=onMenu,modifier=Modifier.align(Alignment.TopEnd).size(38.dp)){Icon(Icons.Default.Menu,null,tint=Color.White)}
  }
 }
-@Composable private fun ScoreSide(name:String,score:Int,serve:Boolean,modifier:Modifier,plus:()->Unit,minus:()->Unit,teamClick:()->Unit,showTeam:Boolean=true){
+@Composable private fun ScoreSide(name:String,score:Int,serve:Boolean,modifier:Modifier,plus:()->Unit,minus:()->Unit,teamClick:()->Unit,showTeam:Boolean=true,winner:Boolean=false,compactScore:Boolean=false){
  Column(modifier,horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(3.dp)){
-  if(showTeam)TeamPlate(name,Modifier.fillMaxWidth().weight(0.20f),serve,teamClick)
-  ScoreDigits(score,Modifier.fillMaxWidth().weight(1f),plus)
+  if(showTeam)TeamPlate(name,Modifier.fillMaxWidth().weight(0.20f),serve,winner,teamClick)
+  if(compactScore)ScoreDigits(score,Modifier.fillMaxWidth().fillMaxHeight(0.33f),plus) else ScoreDigits(score,Modifier.fillMaxWidth().weight(1f),plus)
   Box(Modifier.fillMaxWidth().height(42.dp).background(dark,RoundedCornerShape(7.dp)).border(1.dp,muted,RoundedCornerShape(7.dp)).clickable{minus()},contentAlignment=Alignment.Center){
    Text("▽",color=paper,fontSize=27.sp,fontWeight=FontWeight.Black)
   }
@@ -216,7 +220,11 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
 @Composable private fun ResultsPanel(results:List<Pair<Int,Int>>,modifier:Modifier,onClick:()->Unit){
  Column(modifier.background(paper,RoundedCornerShape(8.dp)).border(2.dp,Color(0xFF777777),RoundedCornerShape(8.dp)).clickable{onClick()}.padding(5.dp),
   horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
-  Text("セット結果  （タップで試合終了）",color=black,fontSize=11.sp,fontWeight=FontWeight.Bold,maxLines=1)
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically){
+   Text("セット結果",color=black,fontSize=11.sp,fontWeight=FontWeight.Bold,maxLines=1)
+   Spacer(Modifier.width(3.dp))
+   Text("(タップで終了)",color=black,fontSize=8.sp,fontWeight=FontWeight.Bold,maxLines=1)
+  }
   Column(Modifier.fillMaxWidth().weight(1f,false).verticalScroll(rememberScrollState()),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(2.dp)){
    results.forEachIndexed{i,p->
     Column(horizontalAlignment=Alignment.CenterHorizontally){
@@ -246,7 +254,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
   }}
  }
 }
-@Composable fun TeamPlate(name:String,mod:Modifier,serve:Boolean,click:()->Unit){Column(mod.fillMaxHeight().background(paper,RoundedCornerShape(8.dp)).border(2.dp,Color.Gray,RoundedCornerShape(8.dp)).clickable{click()}.padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){Text(name,color=black,fontSize=17.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.Center,maxLines=2);Text(if(serve)"◀ 🏐" else "🏐 ▶",color=black,fontSize=14.sp)}}
+@Composable fun TeamPlate(name:String,mod:Modifier,serve:Boolean,winner:Boolean=false,click:()->Unit){Column(mod.fillMaxHeight().background(paper,RoundedCornerShape(8.dp)).border(if(winner)4.dp else 2.dp,if(winner)Color.Red else Color.Gray,RoundedCornerShape(8.dp)).clickable{click()}.padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){Text(name,color=black,fontSize=17.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.Center,maxLines=2);Text(if(serve)"◀ 🏐" else "🏐 ▶",color=black,fontSize=14.sp)}}
 @Composable fun Score(n:Int,mod:Modifier){Box(mod.fillMaxHeight().background(orange,RoundedCornerShape(7.dp)).border(2.dp,Color(0xFFB65C00),RoundedCornerShape(7.dp)),contentAlignment=Alignment.Center){Text(n.toString(),color=black,fontSize=100.sp,fontWeight=FontWeight.Black)}}
 @Composable fun ScoreAction(t:String,c:Color,m:Modifier,click:()->Unit){Box(m.height(66.dp).background(c,RoundedCornerShape(8.dp)).clickable{click()},contentAlignment=Alignment.Center){Text(t,color=black,fontSize=32.sp,fontWeight=FontWeight.Black)}}
 @Composable fun Action(t:String,m:Modifier,click:()->Unit){Box(m.height(55.dp).border(1.dp,muted,RoundedCornerShape(8.dp)).clickable{click()},contentAlignment=Alignment.Center){Text(t,color=Color.White,fontSize=13.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.Center)}}

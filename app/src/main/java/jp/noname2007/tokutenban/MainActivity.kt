@@ -1,6 +1,7 @@
 package jp.noname2007.tokutenban
 
 import android.content.Context
+import android.content.res.Configuration
 import android.content.pm.ActivityInfo
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -14,6 +15,7 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -137,7 +139,18 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
      else->Column(Modifier.fillMaxSize().padding(16.dp)){listOf("得点板","チーム管理","試合履歴","成績分析","得点ルール","得点表示デザイン").forEach{MenuRow(it){page=it}}}
     }
    }
-   if(page!="得点板") NavigationBar(containerColor=dark){listOf("得点板","チーム管理","試合履歴","成績分析","得点ルール").forEach{NavigationBarItem(selected=page==it,onClick={page=it},icon={Text(when(it){"得点板"->"🏐";"チーム管理"->"👥";"試合履歴"->"📋";"成績分析"->"📊";else->"🏐"})},label={Text(it,fontSize=10.sp)})}}
+   if(page!="得点板") {
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val navItems = listOf("得点板","チーム管理","試合履歴","成績分析","得点ルール","得点表示デザイン")
+    Row(Modifier.fillMaxWidth().height(if(isLandscape)40.dp else 64.dp).background(dark),verticalAlignment=Alignment.CenterVertically) {
+     navItems.forEach { item ->
+      Column(Modifier.weight(1f).fillMaxHeight().clickable{page=item}.padding(vertical=if(isLandscape)2.dp else 6.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+       Text(when(item){"得点板"->"🏐";"チーム管理"->"👥";"試合履歴"->"📋";"成績分析"->"📊";"得点ルール"->"⚙️";else->"🎨"},fontSize=if(isLandscape)12.sp else 20.sp)
+       Text(item,color=if(page==item)orange else Color.White,fontSize=if(isLandscape)7.sp else 10.sp,maxLines=1)
+      }
+     }
+    }
+   }
   }
  }
  if(picker!=null) {

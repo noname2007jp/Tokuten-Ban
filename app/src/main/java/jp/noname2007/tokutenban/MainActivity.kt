@@ -175,9 +175,10 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
  onTeam:(String)->Unit,plus:(Int)->Unit,minus:(Int)->Unit,
  onFinishRequest:()->Unit,onNumberClick:()->Unit,onMenu:()->Unit
 ){
+ // 得点板全体の配色は従来のまま。デザイン変更は得点表示部分だけに適用する。
  val palette=when(design){
-  "デジタル表示"->BoardPalette(Color(0xFF07111B),Color(0xFF102536),Color(0xFF06131A),Color(0xFF67F5E2),Color(0xFFE5FFFF),Color(0xFF67F5E2),Color(0xFF315568),true)
-  "黒板とチョーク"->BoardPalette(Color(0xFF123D32),Color(0xFF174B3D),Color(0xFF123D32),Color(0xFFF4F0D8),Color(0xFFF4F0D8),Color(0xFFC9D7C8),Color(0xFFB6C9B8),false)
+  "デジタル表示"->BoardPalette(black,dark,Color(0xFF06131A),Color(0xFF67F5E2),black,muted,Color.Gray,true)
+  "黒板とチョーク"->BoardPalette(black,dark,Color(0xFF174B3D),Color(0xFFF4F0D8),black,muted,Color.Gray,false)
   else->BoardPalette(black,dark,orange,black,black,muted,Color.Gray,false)
  }
  val results=if(m.sets.isNotEmpty())m.sets else finalResults.orEmpty()
@@ -280,8 +281,8 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
  Column(Modifier.fillMaxSize().padding(16.dp)){
   Text("得点ルール",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.height(8.dp));Text("得点ルール",color=muted)
   listOf("小学生3セット","一般3セット","一般5セット","カスタム15点").forEach{r->Row(verticalAlignment=Alignment.CenterVertically){RadioButton(s.rule==r,{save(s.copy(rule=r))});Text(r,color=Color.White)}}
-  Spacer(Modifier.height(18.dp));Text("得点板デザイン",color=muted,fontWeight=FontWeight.Bold)
-  listOf("オレンジ黒","デジタル表示","黒板とチョーク").forEach{d->Row(verticalAlignment=Alignment.CenterVertically){RadioButton(s.design==d,{save(s.copy(design=d))});Text(d,color=Color.White)}}
+  Spacer(Modifier.height(18.dp));Text("得点表示デザイン",color=muted,fontWeight=FontWeight.Bold)
+  listOf("以前の状態に戻す","デジタル表示","黒板とチョーク").forEach{d->Row(verticalAlignment=Alignment.CenterVertically){RadioButton((if(s.design=="オレンジ黒")"以前の状態に戻す" else s.design)==d,{save(s.copy(design=d))});Text(d,color=Color.White)}}
   Row(verticalAlignment=Alignment.CenterVertically){Checkbox(s.deuce,{save(s.copy(deuce=it))});Text("デュースあり（2点差）",color=Color.White)}
   var event by remember(s.event){mutableStateOf(s.event)}
   OutlinedTextField(event,{event=it},Modifier.fillMaxWidth(),label={Text("大会名（任意）")})

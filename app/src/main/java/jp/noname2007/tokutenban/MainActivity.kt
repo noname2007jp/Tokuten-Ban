@@ -356,7 +356,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
      listOf("オレンジ黒","デジタル表示","黒板とチョーク").forEach{d->
       Row(Modifier.fillMaxWidth().clickable{save(s.copy(design=d))}.padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
        RadioButton(s.design==d,{save(s.copy(design=d))})
-       Text(when(d){"オレンジ黒"->"1. 以前の状態に戻す";"デジタル表示"->"2. デジタル表示";else->"3. 黒板とチョーク"},color=Color.White,fontSize=14.sp)
+       Text(when(d){"オレンジ黒"->"オレンジに黒";"デジタル表示"->"デジタル表示";else->"黒板とチョーク"},color=Color.White,fontSize=14.sp)
       }
      }
     }
@@ -370,7 +370,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
     listOf("オレンジ黒","デジタル表示","黒板とチョーク").forEach{d->
      Row(Modifier.fillMaxWidth().clickable{save(s.copy(design=d))}.padding(vertical=8.dp),verticalAlignment=Alignment.CenterVertically){
       RadioButton(s.design==d,{save(s.copy(design=d))})
-      Text(when(d){"オレンジ黒"->"1. 以前の状態に戻す";"デジタル表示"->"2. デジタル表示";else->"3. 黒板とチョーク"},color=Color.White)
+      Text(when(d){"オレンジ黒"->"オレンジに黒";"デジタル表示"->"デジタル表示";else->"黒板とチョーク"},color=Color.White)
      }
     }
    }

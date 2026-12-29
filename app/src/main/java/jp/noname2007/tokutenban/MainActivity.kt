@@ -178,8 +178,9 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
  val completedScore=if(m.a==0&&m.b==0)finalScore else null
  val latestSetWinner=results.lastOrNull()?.let{if(it.first>it.second)0 else if(it.second>it.first)1 else -1} ?: -1
  val matchWinner=if(matchFinished){val aw=results.count{it.first>it.second};val bw=results.count{it.second>it.first};if(aw>bw)0 else if(bw>aw)1 else -1}else -1
- val winnerA=if(matchWinner>=0)matchWinner==0 else latestSetWinner==0
- val winnerB=if(matchWinner>=0)matchWinner==1 else latestSetWinner==1
+ val showWinnerFrame=completedScore!=null
+ val winnerA=showWinnerFrame&&(if(matchWinner>=0)matchWinner==0 else latestSetWinner==0)
+ val winnerB=showWinnerFrame&&(if(matchWinner>=0)matchWinner==1 else latestSetWinner==1)
  BoxWithConstraints(Modifier.fillMaxSize().background(black).padding(7.dp)){
   val landscape=maxWidth>maxHeight
   if(landscape){

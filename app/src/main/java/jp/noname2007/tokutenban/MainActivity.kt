@@ -145,8 +145,8 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
     Row(Modifier.fillMaxWidth().height(if(isLandscape)40.dp else 64.dp).background(dark),verticalAlignment=Alignment.CenterVertically) {
      navItems.forEach { item ->
       Column(Modifier.weight(1f).fillMaxHeight().clickable{page=item}.padding(vertical=if(isLandscape)2.dp else 6.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
-       Text(when(item){"得点板"->"🏐";"チーム管理"->"👥";"試合履歴"->"📋";"成績分析"->"📊";"得点ルール"->"⚙️";else->"🎨"},fontSize=if(isLandscape)12.sp else 20.sp)
-       Text(item,color=if(page==item)orange else Color.White,fontSize=if(isLandscape)7.sp else 10.sp,maxLines=1)
+       Text(when(item){"得点板"->"🏐";"チーム管理"->"👥";"試合履歴"->"📋";"成績分析"->"📊";"得点ルール"->"⚙️";else->"🎨"},fontSize=if(isLandscape)18.sp else 20.sp)
+       if(!isLandscape) Text(if(item=="得点表示デザイン")"デザイン" else item,color=if(page==item)orange else Color.White,fontSize=10.sp,maxLines=1)
       }
      }
     }

@@ -36,8 +36,9 @@ private val muted = Color(0xFF9DA3AD)
 data class Game(val date:String, val event:String, val a:String, val b:String, val sets:List<Pair<Int,Int>>, val winner:String)
 data class Store(val teams:List<String> = listOf("Aチーム","Bチーム","VBC","グリーンファイターズ","ブルースカイ","さくらクラブ","ひまわり","NEOバレー","ミラクルズ","ウィングス"),
  val active:List<String> = listOf("Aチーム","Bチーム","VBC","グリーンファイターズ","ブルースカイ"), val games:List<Game> = emptyList(),
- val rule:String="小学生3セット", val deuce:Boolean=true, val event:String="", val number:Int=1)
+ val rule:String="小学生3セット", val deuce:Boolean=true, val event:String="", val number:Int=1, val design:String="オレンジ黒")
 data class Match(val a:Int=0,val b:Int=0,val sets:List<Pair<Int,Int>> = emptyList(),val wa:Int=0,val wb:Int=0,val serve:Int=0)
+data class BoardPalette(val background:Color,val panel:Color,val score:Color,val scoreText:Color,val text:Color,val muted:Color,val border:Color,val digital:Boolean)
 
 private fun JSONArray?.strings():List<String> = if(this==null) emptyList() else (0 until length()).map{optString(it)}.filter{it.isNotBlank()}
 private fun readStore(c:Context):Store {
@@ -51,12 +52,12 @@ private fun readStore(c:Context):Store {
   Game(x.optString("date"),x.optString("event"),x.optString("a"),x.optString("b"),ss,x.optString("winner"))
  }
  Store(j.optJSONArray("teams").strings().ifEmpty{Store().teams},j.optJSONArray("active").strings(),games,
-  j.optString("rule","小学生3セット"),j.optBoolean("deuce",true),j.optString("event"),j.optInt("number",1))
+  j.optString("rule","小学生3セット"),j.optBoolean("deuce",true),j.optString("event"),j.optInt("number",1),j.optString("design","オレンジ黒"))
 } catch(_:Exception){Store()}
 }
 private fun writeStore(c:Context,s:Store){
  val j=JSONObject().put("teams",JSONArray(s.teams)).put("active",JSONArray(s.active)).put("rule",s.rule)
-  .put("deuce",s.deuce).put("event",s.event).put("number",s.number)
+  .put("deuce",s.deuce).put("event",s.event).put("number",s.number).put("design",s.design)
  val gs=JSONArray();s.games.forEach{g->val x=JSONObject().put("date",g.date).put("event",g.event).put("a",g.a).put("b",g.b).put("winner",g.winner)
   val ss=JSONArray();g.sets.forEach{ss.put(JSONArray(listOf(it.first,it.second)))};x.put("sets",ss);gs.put(x)}
  j.put("games",gs);c.getSharedPreferences("tokuten",0).edit().putString("store",j.toString()).apply()
@@ -121,7 +122,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
    }
    when(page){
     "得点板"->Box(Modifier.fillMaxSize()){
-     Board(aName,bName,match,store,finalScore,finalResults,matchFinished,{picker=it},{point(it,1)},{point(it,-1)},{showEndConfirm=true},{numberInput=store.number.toString();showNumberDialog=true},{page="メニュー"})
+     Board(aName,bName,match,store,finalScore,finalResults,matchFinished,store.design,{picker=it},{point(it,1)},{point(it,-1)},{showEndConfirm=true},{numberInput=store.number.toString();showNumberDialog=true},{page="メニュー"})
     }
     "チーム管理"->Teams(store,::save)
     "試合履歴"->History(store.games)
@@ -170,10 +171,15 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
 
 
 @Composable fun Board(
- a:String,b:String,m:Match,s:Store,finalScore:Pair<Int,Int>?,finalResults:List<Pair<Int,Int>>?,matchFinished:Boolean,
+ a:String,b:String,m:Match,s:Store,finalScore:Pair<Int,Int>?,finalResults:List<Pair<Int,Int>>?,matchFinished:Boolean,design:String,
  onTeam:(String)->Unit,plus:(Int)->Unit,minus:(Int)->Unit,
  onFinishRequest:()->Unit,onNumberClick:()->Unit,onMenu:()->Unit
 ){
+ val palette=when(design){
+  "デジタル表示"->BoardPalette(Color(0xFF07111B),Color(0xFF102536),Color(0xFF06131A),Color(0xFF67F5E2),Color(0xFFE5FFFF),Color(0xFF67F5E2),Color(0xFF315568),true)
+  "黒板とチョーク"->BoardPalette(Color(0xFF123D32),Color(0xFF174B3D),Color(0xFF123D32),Color(0xFFF4F0D8),Color(0xFFF4F0D8),Color(0xFFC9D7C8),Color(0xFFB6C9B8),false)
+  else->BoardPalette(black,dark,orange,black,black,muted,Color.Gray,false)
+ }
  val results=if(m.sets.isNotEmpty())m.sets else finalResults.orEmpty()
  val completedScore=if(m.a==0&&m.b==0)finalScore else null
  val latestSetWinner=results.lastOrNull()?.let{if(it.first>it.second)0 else if(it.second>it.first)1 else -1} ?: -1
@@ -181,81 +187,81 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
  val showWinnerFrame=completedScore!=null
  val winnerA=showWinnerFrame&&(if(matchWinner>=0)matchWinner==0 else latestSetWinner==0)
  val winnerB=showWinnerFrame&&(if(matchWinner>=0)matchWinner==1 else latestSetWinner==1)
- BoxWithConstraints(Modifier.fillMaxSize().background(black).padding(7.dp)){
+ BoxWithConstraints(Modifier.fillMaxSize().background(palette.background).padding(7.dp)){
   val landscape=maxWidth>maxHeight
   if(landscape){
    Row(Modifier.fillMaxSize(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){
-    ScoreSide(a,completedScore?.first?:m.a,m.serve==0,Modifier.weight(1f),plus={plus(0)},minus={minus(0)},teamClick={onTeam("A")},winner=winnerA)
+    ScoreSide(a,completedScore?.first?:m.a,m.serve==0,Modifier.weight(1f),plus={plus(0)},minus={minus(0)},teamClick={onTeam("A")},winner=winnerA,palette=palette)
     Column(Modifier.weight(0.92f).fillMaxHeight(),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)){
-     ResultsPanel(results,Modifier.weight(1f).fillMaxWidth(),onFinishRequest)
-     MatchNumberPanel(s.number,m.sets.size+1,Modifier.fillMaxWidth().weight(0.55f),onNumberClick)
+     ResultsPanel(results,Modifier.weight(1f).fillMaxWidth(),onFinishRequest,palette)
+     MatchNumberPanel(s.number,m.sets.size+1,Modifier.fillMaxWidth().weight(0.55f),onNumberClick,palette)
     }
-    ScoreSide(b,completedScore?.second?:m.b,m.serve==1,Modifier.weight(1f),plus={plus(1)},minus={minus(1)},teamClick={onTeam("B")},winner=winnerB)
+    ScoreSide(b,completedScore?.second?:m.b,m.serve==1,Modifier.weight(1f),plus={plus(1)},minus={minus(1)},teamClick={onTeam("B")},winner=winnerB,palette=palette)
    }
   }else{
    Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(6.dp)){
     Row(Modifier.fillMaxWidth().weight(0.22f),horizontalArrangement=Arrangement.spacedBy(6.dp)){
-     TeamPlate(a,Modifier.weight(1f),m.serve==0,winnerA){onTeam("A")}
-     ResultsPanel(results,Modifier.weight(1.35f).fillMaxHeight(),onFinishRequest)
-     TeamPlate(b,Modifier.weight(1f),m.serve==1,winnerB){onTeam("B")}
+     TeamPlate(a,Modifier.weight(1f),m.serve==0,winnerA,palette){onTeam("A")}
+     ResultsPanel(results,Modifier.weight(1.35f).fillMaxHeight(),onFinishRequest,palette)
+     TeamPlate(b,Modifier.weight(1f),m.serve==1,winnerB,palette){onTeam("B")}
     }
     Row(Modifier.fillMaxWidth().weight(0.66f),horizontalArrangement=Arrangement.spacedBy(6.dp)){
-     ScoreSide(a,completedScore?.first?:m.a,m.serve==0,Modifier.weight(1f),plus={plus(0)},minus={minus(0)},teamClick={onTeam("A")},showTeam=false,winner=winnerA,compactScore=true)
-     MatchNumberPanel(s.number,m.sets.size+1,Modifier.weight(0.55f).fillMaxHeight(0.33f).align(Alignment.Top),onNumberClick)
-     ScoreSide(b,completedScore?.second?:m.b,m.serve==1,Modifier.weight(1f),plus={plus(1)},minus={minus(1)},teamClick={onTeam("B")},showTeam=false,winner=winnerB,compactScore=true)
+     ScoreSide(a,completedScore?.first?:m.a,m.serve==0,Modifier.weight(1f),plus={plus(0)},minus={minus(0)},teamClick={onTeam("A")},showTeam=false,winner=winnerA,compactScore=true,palette=palette)
+     MatchNumberPanel(s.number,m.sets.size+1,Modifier.weight(0.55f).fillMaxHeight(0.33f).align(Alignment.Top),onNumberClick,palette)
+     ScoreSide(b,completedScore?.second?:m.b,m.serve==1,Modifier.weight(1f),plus={plus(1)},minus={minus(1)},teamClick={onTeam("B")},showTeam=false,winner=winnerB,compactScore=true,palette=palette)
     }
    }
   }
   IconButton(onClick=onMenu,modifier=Modifier.align(Alignment.TopEnd).size(38.dp)){Icon(Icons.Default.Menu,null,tint=Color.White)}
  }
 }
-@Composable private fun ScoreSide(name:String,score:Int,serve:Boolean,modifier:Modifier,plus:()->Unit,minus:()->Unit,teamClick:()->Unit,showTeam:Boolean=true,winner:Boolean=false,compactScore:Boolean=false){
+@Composable private fun ScoreSide(name:String,score:Int,serve:Boolean,modifier:Modifier,plus:()->Unit,minus:()->Unit,teamClick:()->Unit,showTeam:Boolean=true,winner:Boolean=false,compactScore:Boolean=false,palette:BoardPalette){
  Column(modifier,horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(3.dp)){
-  if(showTeam)TeamPlate(name,Modifier.fillMaxWidth().weight(0.20f),serve,winner,teamClick)
-  if(compactScore)ScoreDigits(score,Modifier.fillMaxWidth().fillMaxHeight(0.33f),plus) else ScoreDigits(score,Modifier.fillMaxWidth().weight(1f),plus)
-  Box(Modifier.fillMaxWidth().height(42.dp).background(dark,RoundedCornerShape(7.dp)).border(1.dp,muted,RoundedCornerShape(7.dp)).clickable{minus()},contentAlignment=Alignment.Center){
-   Text("▽",color=paper,fontSize=27.sp,fontWeight=FontWeight.Black)
+  if(showTeam)TeamPlate(name,Modifier.fillMaxWidth().weight(0.20f),serve,winner,palette,teamClick)
+  if(compactScore)ScoreDigits(score,Modifier.fillMaxWidth().fillMaxHeight(0.33f),plus,palette) else ScoreDigits(score,Modifier.fillMaxWidth().weight(1f),plus,palette)
+  Box(Modifier.fillMaxWidth().height(42.dp).background(palette.panel,RoundedCornerShape(7.dp)).border(1.dp,palette.border,RoundedCornerShape(7.dp)).clickable{minus()},contentAlignment=Alignment.Center){
+   Text("▽",color=palette.text,fontSize=27.sp,fontWeight=FontWeight.Black)
   }
  }
 }
-@Composable private fun ResultsPanel(results:List<Pair<Int,Int>>,modifier:Modifier,onClick:()->Unit){
- Column(modifier.background(paper,RoundedCornerShape(8.dp)).border(2.dp,Color(0xFF777777),RoundedCornerShape(8.dp)).clickable{onClick()}.padding(5.dp),
+@Composable private fun ResultsPanel(results:List<Pair<Int,Int>>,modifier:Modifier,onClick:()->Unit,palette:BoardPalette){
+ Column(modifier.background(palette.panel,RoundedCornerShape(8.dp)).border(2.dp,palette.border,RoundedCornerShape(8.dp)).clickable{onClick()}.padding(5.dp),
   horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically){
-   Text("セット結果",color=black,fontSize=11.sp,fontWeight=FontWeight.Bold,maxLines=1)
+   Text("セット結果",color=palette.text,fontSize=11.sp,fontWeight=FontWeight.Bold,maxLines=1)
    Spacer(Modifier.width(3.dp))
-   Text("(タップで終了)",color=black,fontSize=8.sp,fontWeight=FontWeight.Bold,maxLines=1)
+   Text("(タップで終了)",color=palette.text,fontSize=8.sp,fontWeight=FontWeight.Bold,maxLines=1)
   }
   Column(Modifier.fillMaxWidth().weight(1f,false).verticalScroll(rememberScrollState()),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(2.dp)){
    results.forEachIndexed{i,p->
     Column(horizontalAlignment=Alignment.CenterHorizontally){
-     Text("第${i+1}セット",color=black,fontSize=12.sp,fontWeight=FontWeight.Bold,maxLines=1)
-     Text("${if(p.first>p.second)"○" else "●"}  ${p.first}－${p.second}  ${if(p.first>p.second)"●" else "○"}",color=black,fontSize=16.sp,fontWeight=FontWeight.Black,maxLines=1)
+     Text("第${i+1}セット",color=palette.text,fontSize=12.sp,fontWeight=FontWeight.Bold,maxLines=1)
+     Text("${if(p.first>p.second)"○" else "●"}  ${p.first}－${p.second}  ${if(p.first>p.second)"●" else "○"}",color=palette.text,fontSize=16.sp,fontWeight=FontWeight.Black,maxLines=1)
     }
    }
   }
  }
 }
-@Composable private fun MatchNumberPanel(number:Int,setNumber:Int,modifier:Modifier,onClick:()->Unit){
- Column(modifier.background(paper,RoundedCornerShape(8.dp)).border(2.dp,Color(0xFF777777),RoundedCornerShape(8.dp)).clickable{onClick()}.padding(4.dp),
+@Composable private fun MatchNumberPanel(number:Int,setNumber:Int,modifier:Modifier,onClick:()->Unit,palette:BoardPalette){
+ Column(modifier.background(palette.panel,RoundedCornerShape(8.dp)).border(2.dp,palette.border,RoundedCornerShape(8.dp)).clickable{onClick()}.padding(4.dp),
   horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
-  Text("第${number}試合",color=black,fontSize=16.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.Center)
-  HorizontalDivider(Modifier.padding(vertical=4.dp),color=black,thickness=2.dp)
-  Text("第${setNumber}セット",color=black,fontSize=15.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.Center)
-  Text("タップで番号変更",color=Color.DarkGray,fontSize=9.sp)
+  Text("第${number}試合",color=palette.text,fontSize=16.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.Center)
+  HorizontalDivider(Modifier.padding(vertical=4.dp),color=palette.border,thickness=2.dp)
+  Text("第${setNumber}セット",color=palette.text,fontSize=15.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.Center)
+  Text("タップで番号変更",color=palette.muted,fontSize=9.sp)
  }
 }
 
-@Composable fun ScoreDigits(n:Int,mod:Modifier,onPlus:()->Unit){
+@Composable fun ScoreDigits(n:Int,mod:Modifier,onPlus:()->Unit,palette:BoardPalette){
  val digits=n.coerceAtLeast(0).toString().padStart(2,'0').takeLast(2)
  Row(mod.fillMaxHeight().clickable{onPlus()},horizontalArrangement=Arrangement.spacedBy(3.dp)){
-  digits.forEach{d->BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().background(orange,RoundedCornerShape(8.dp)).border(2.dp,Color(0xFFB65C00),RoundedCornerShape(8.dp)),contentAlignment=Alignment.Center){
+  digits.forEach{d->BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().background(palette.score,RoundedCornerShape(8.dp)).border(2.dp,palette.border,RoundedCornerShape(8.dp)),contentAlignment=Alignment.Center){
    val font=(maxHeight.value*0.72f).coerceAtMost(maxWidth.value*0.95f).coerceIn(18f,110f)
-   Text(d.toString(),color=black,fontSize=font.sp,fontWeight=FontWeight.Black,maxLines=1)
+   Text(d.toString(),color=palette.scoreText,fontSize=font.sp,fontWeight=FontWeight.Black,maxLines=1,fontFamily=if(palette.digital)androidx.compose.ui.text.font.FontFamily.Monospace else androidx.compose.ui.text.font.FontFamily.Default)
   }}
  }
 }
-@Composable fun TeamPlate(name:String,mod:Modifier,serve:Boolean,winner:Boolean=false,click:()->Unit){Column(mod.fillMaxHeight().background(paper,RoundedCornerShape(8.dp)).border(if(winner)4.dp else 2.dp,if(winner)Color.Red else Color.Gray,RoundedCornerShape(8.dp)).clickable{click()}.padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){Text(name,color=black,fontSize=17.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.Center,maxLines=2);Text(if(serve)"◀ 🏐" else "🏐 ▶",color=black,fontSize=14.sp)}}
+@Composable fun TeamPlate(name:String,mod:Modifier,serve:Boolean,winner:Boolean=false,palette:BoardPalette,click:()->Unit){Column(mod.fillMaxHeight().background(palette.panel,RoundedCornerShape(8.dp)).border(if(winner)4.dp else 2.dp,if(winner)Color.Red else palette.border,RoundedCornerShape(8.dp)).clickable{click()}.padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){Text(name,color=palette.text,fontSize=17.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.Center,maxLines=2);Text(if(serve)"◀ 🏐" else "🏐 ▶",color=palette.text,fontSize=14.sp)}}
 @Composable fun Score(n:Int,mod:Modifier){Box(mod.fillMaxHeight().background(orange,RoundedCornerShape(7.dp)).border(2.dp,Color(0xFFB65C00),RoundedCornerShape(7.dp)),contentAlignment=Alignment.Center){Text(n.toString(),color=black,fontSize=100.sp,fontWeight=FontWeight.Black)}}
 @Composable fun ScoreAction(t:String,c:Color,m:Modifier,click:()->Unit){Box(m.height(66.dp).background(c,RoundedCornerShape(8.dp)).clickable{click()},contentAlignment=Alignment.Center){Text(t,color=black,fontSize=32.sp,fontWeight=FontWeight.Black)}}
 @Composable fun Action(t:String,m:Modifier,click:()->Unit){Box(m.height(55.dp).border(1.dp,muted,RoundedCornerShape(8.dp)).clickable{click()},contentAlignment=Alignment.Center){Text(t,color=Color.White,fontSize=13.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.Center)}}
@@ -274,6 +280,8 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
  Column(Modifier.fillMaxSize().padding(16.dp)){
   Text("得点ルール",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.height(8.dp));Text("得点ルール",color=muted)
   listOf("小学生3セット","一般3セット","一般5セット","カスタム15点").forEach{r->Row(verticalAlignment=Alignment.CenterVertically){RadioButton(s.rule==r,{save(s.copy(rule=r))});Text(r,color=Color.White)}}
+  Spacer(Modifier.height(18.dp));Text("得点板デザイン",color=muted,fontWeight=FontWeight.Bold)
+  listOf("オレンジ黒","デジタル表示","黒板とチョーク").forEach{d->Row(verticalAlignment=Alignment.CenterVertically){RadioButton(s.design==d,{save(s.copy(design=d))});Text(d,color=Color.White)}}
   Row(verticalAlignment=Alignment.CenterVertically){Checkbox(s.deuce,{save(s.copy(deuce=it))});Text("デュースあり（2点差）",color=Color.White)}
   var event by remember(s.event){mutableStateOf(s.event)}
   OutlinedTextField(event,{event=it},Modifier.fillMaxWidth(),label={Text("大会名（任意）")})

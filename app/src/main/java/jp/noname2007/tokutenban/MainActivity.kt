@@ -131,7 +131,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
     "得点表示デザイン"->DisplayDesign(store,::save)
     else->Column(Modifier.fillMaxSize().padding(16.dp)){listOf("得点板","チーム管理","試合履歴","成績分析","得点ルール","得点表示デザイン").forEach{MenuRow(it){page=it}}}
    }
-   if(page!="得点板") NavigationBar(containerColor=dark){listOf("得点板","チーム管理","試合履歴","成績分析","得点ルール","得点表示デザイン").forEach{NavigationBarItem(selected=page==it,onClick={page=it},icon={Text(when(it){"得点板"->"🏐";"チーム管理"->"👥";"試合履歴"->"📋";"成績分析"->"📊";"得点表示デザイン"->"🎨";else->"🏐"})},label={Text(it,fontSize=10.sp)})}}
+   if(page!="得点板") NavigationBar(containerColor=dark){listOf("得点板","チーム管理","試合履歴","成績分析","得点ルール").forEach{NavigationBarItem(selected=page==it,onClick={page=it},icon={Text(when(it){"得点板"->"🏐";"チーム管理"->"👥";"試合履歴"->"📋";"成績分析"->"📊";else->"🏐"})},label={Text(it,fontSize=10.sp)})}}
   }
  }
  if(picker!=null) {

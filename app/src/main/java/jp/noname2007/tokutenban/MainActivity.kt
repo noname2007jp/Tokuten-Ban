@@ -277,16 +277,46 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
 }
 @Composable fun Settings(s:Store,save:(Store)->Unit){
  var showResetConfirm by remember{mutableStateOf(false)}
- Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)){
-  Text("得点ルール",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.height(8.dp));Text("得点ルール",color=muted)
-  listOf("小学生3セット","一般3セット","一般5セット","カスタム15点").forEach{r->Row(verticalAlignment=Alignment.CenterVertically){RadioButton(s.rule==r,{save(s.copy(rule=r))});Text(r,color=Color.White)}}
-  Row(verticalAlignment=Alignment.CenterVertically){Checkbox(s.deuce,{save(s.copy(deuce=it))});Text("デュースあり（2点差）",color=Color.White)}
-  var event by remember(s.event){mutableStateOf(s.event)}
-  OutlinedTextField(event,{event=it},Modifier.fillMaxWidth(),label={Text("大会名（任意）")})
-  Button(onClick={save(s.copy(event=event))}){Text("大会名を保存")}
-  Text("試合番号：第${s.number}試合",color=Color.White,modifier=Modifier.padding(top=16.dp))
-  OutlinedButton(onClick={showResetConfirm=true},modifier=Modifier.padding(top=6.dp)){Text("試合番号を第1試合に戻す")}
-  Text("データはこの端末内に保存されます。",color=muted,fontSize=12.sp)
+ var event by remember(s.event){mutableStateOf(s.event)}
+ BoxWithConstraints(Modifier.fillMaxSize()){
+  val landscape=maxWidth>maxHeight
+  if(landscape){
+   Row(Modifier.fillMaxSize().padding(horizontal=18.dp, vertical=8.dp),horizontalArrangement=Arrangement.spacedBy(24.dp)){
+    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)){
+     Text("得点ルール",color=Color.White,fontSize=20.sp,fontWeight=FontWeight.Bold)
+     listOf("小学生3セット","一般3セット","一般5セット","カスタム15点").forEach{r->
+      Row(verticalAlignment=Alignment.CenterVertically){
+       RadioButton(s.rule==r,{save(s.copy(rule=r))})
+       Text(r,color=Color.White,fontSize=14.sp)
+      }
+     }
+     Row(verticalAlignment=Alignment.CenterVertically){
+      Checkbox(s.deuce,{save(s.copy(deuce=it))})
+      Text("デュースあり（2点差）",color=Color.White,fontSize=14.sp)
+     }
+    }
+    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(7.dp)){
+     Text("大会・試合番号",color=Color.White,fontSize=18.sp,fontWeight=FontWeight.Bold)
+     OutlinedTextField(event,{event=it},Modifier.fillMaxWidth(),label={Text("大会名（任意）")},singleLine=true)
+     Button(onClick={save(s.copy(event=event))},contentPadding=PaddingValues(horizontal=14.dp,vertical=6.dp)){Text("大会名を保存")}
+     Text("試合番号：第${s.number}試合",color=Color.White,fontSize=14.sp)
+     OutlinedButton(onClick={showResetConfirm=true},contentPadding=PaddingValues(horizontal=12.dp,vertical=5.dp)){Text("試合番号を第1試合に戻す",fontSize=12.sp)}
+     Text("データはこの端末内に保存されます。",color=muted,fontSize=11.sp)
+    }
+   }
+  }else{
+   Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)){
+    Text("得点ルール",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold)
+    Spacer(Modifier.height(8.dp));Text("得点ルール",color=muted)
+    listOf("小学生3セット","一般3セット","一般5セット","カスタム15点").forEach{r->Row(verticalAlignment=Alignment.CenterVertically){RadioButton(s.rule==r,{save(s.copy(rule=r))});Text(r,color=Color.White)}}
+    Row(verticalAlignment=Alignment.CenterVertically){Checkbox(s.deuce,{save(s.copy(deuce=it))});Text("デュースあり（2点差）",color=Color.White)}
+    OutlinedTextField(event,{event=it},Modifier.fillMaxWidth(),label={Text("大会名（任意）")})
+    Button(onClick={save(s.copy(event=event))}){Text("大会名を保存")}
+    Text("試合番号：第${s.number}試合",color=Color.White,modifier=Modifier.padding(top=16.dp))
+    OutlinedButton(onClick={showResetConfirm=true},modifier=Modifier.padding(top=6.dp)){Text("試合番号を第1試合に戻す")}
+    Text("データはこの端末内に保存されます。",color=muted,fontSize=12.sp)
+   }
+  }
  }
  if(showResetConfirm)AlertDialog(onDismissRequest={showResetConfirm=false},
   title={Text("試合番号のリセット")},
@@ -295,15 +325,36 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
   dismissButton={TextButton(onClick={showResetConfirm=false}){Text("キャンセル")}})
 }
 @Composable fun DisplayDesign(s:Store,save:(Store)->Unit){
- Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)){
-  Text("得点表示デザイン",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold)
-  Spacer(Modifier.height(8.dp))
-  Text("変更されるのは左右の得点表示部分だけです。チーム枠、セット結果枠、試合・セット番号枠、減点ボタンなどは従来のデザインのままです。",color=muted,fontSize=13.sp)
-  Spacer(Modifier.height(16.dp))
-  listOf("オレンジ黒","デジタル表示","黒板とチョーク").forEach{d->
-   Row(Modifier.fillMaxWidth().clickable{save(s.copy(design=d))}.padding(vertical=8.dp),verticalAlignment=Alignment.CenterVertically){
-    RadioButton(s.design==d,{save(s.copy(design=d))})
-    Text(when(d){"オレンジ黒"->"1. 以前の状態に戻す";"デジタル表示"->"2. デジタル表示";else->"3. 黒板とチョーク"},color=Color.White)
+ BoxWithConstraints(Modifier.fillMaxSize()){
+  val landscape=maxWidth>maxHeight
+  if(landscape){
+   Row(Modifier.fillMaxSize().padding(horizontal=18.dp,vertical=10.dp),horizontalArrangement=Arrangement.spacedBy(24.dp),verticalAlignment=Alignment.CenterVertically){
+    Column(Modifier.weight(1f)){
+     Text("得点表示デザイン",color=Color.White,fontSize=20.sp,fontWeight=FontWeight.Bold)
+     Spacer(Modifier.height(8.dp))
+     Text("変更されるのは左右の得点表示部分だけです。その他の枠やボタンは従来のデザインのままです。",color=muted,fontSize=12.sp)
+    }
+    Column(Modifier.weight(1f)){
+     listOf("オレンジ黒","デジタル表示","黒板とチョーク").forEach{d->
+      Row(Modifier.fillMaxWidth().clickable{save(s.copy(design=d))}.padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
+       RadioButton(s.design==d,{save(s.copy(design=d))})
+       Text(when(d){"オレンジ黒"->"1. 以前の状態に戻す";"デジタル表示"->"2. デジタル表示";else->"3. 黒板とチョーク"},color=Color.White,fontSize=14.sp)
+      }
+     }
+    }
+   }
+  }else{
+   Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)){
+    Text("得点表示デザイン",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold)
+    Spacer(Modifier.height(8.dp))
+    Text("変更されるのは左右の得点表示部分だけです。チーム枠、セット結果枠、試合・セット番号枠、減点ボタンなどは従来のデザインのままです。",color=muted,fontSize=13.sp)
+    Spacer(Modifier.height(16.dp))
+    listOf("オレンジ黒","デジタル表示","黒板とチョーク").forEach{d->
+     Row(Modifier.fillMaxWidth().clickable{save(s.copy(design=d))}.padding(vertical=8.dp),verticalAlignment=Alignment.CenterVertically){
+      RadioButton(s.design==d,{save(s.copy(design=d))})
+      Text(when(d){"オレンジ黒"->"1. 以前の状態に戻す";"デジタル表示"->"2. デジタル表示";else->"3. 黒板とチョーク"},color=Color.White)
+     }
+    }
    }
   }
  }
